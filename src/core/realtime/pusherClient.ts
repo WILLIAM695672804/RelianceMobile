@@ -30,7 +30,9 @@ export function createPusherOptions({ env, authorize }: RealtimeClientDeps): Pus
     wsHost: env.wsHost,
     wsPort: env.wsPort,
     wssPort: env.wsPort,
-    forceTLS: env.env === 'production',
+    // Le chiffrement suit le schéma de l'API : une préproduction (« staging ») en https passe par un
+    // frontal TLS sur 443, où un WebSocket en clair échouerait.
+    forceTLS: env.env === 'production' || env.apiUrl.startsWith('https://'),
     enabledTransports: ['ws', 'wss'],
     disableStats: true,
     channelAuthorization: {

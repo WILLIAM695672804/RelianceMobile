@@ -52,6 +52,28 @@ describe('createPusherOptions', () => {
     });
   });
 
+  // Préproduction : un build « staging » vise une API en https derrière un frontal TLS (port 443).
+  // Le chiffrement suit le schéma de l'API, et non le seul profil « production ».
+  it('chiffre la connexion dès que l’API est servie en https, quel que soit le profil', () => {
+    const preproduction = {
+      ...testEnv,
+      env: 'staging' as const,
+      apiUrl: 'https://reliance.example',
+      wsPort: 443,
+    };
+    expect(createPusherOptions({ env: preproduction, authorize: jest.fn() }).forceTLS).toBe(true);
+  });
+
+  it('reste en clair pour une API locale en http, et chiffre toujours en production', () => {
+    expect(
+      createPusherOptions({ env: { ...testEnv, env: 'staging' }, authorize: jest.fn() }).forceTLS,
+    ).toBe(false);
+    expect(
+      createPusherOptions({ env: { ...testEnv, env: 'production' }, authorize: jest.fn() })
+        .forceTLS,
+    ).toBe(true);
+  });
+
   it('autorise les canaux privés via la fonction fournie', async () => {
     const authorize = jest.fn(async () => ({ auth: 'reliance-key:signature' }));
     const handler = createPusherOptions({ env: testEnv, authorize }).channelAuthorization
