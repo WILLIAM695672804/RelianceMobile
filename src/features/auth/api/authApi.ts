@@ -35,9 +35,12 @@ const postMessage = async (client: AxiosInstance, url: string, body?: object): P
   return parseResponse(messageResponseSchema, data).message;
 };
 
-/** `POST /auth/login` : ouvre la session (cookie) et renvoie l'utilisateur. */
+/**
+ * `POST /auth/login` : ouvre la session (cookie) et renvoie l'utilisateur. `remember` fait poser
+ * le cookie « se souvenir de moi » : une seule connexion suffit jusqu'à la déconnexion.
+ */
 export async function login(client: AxiosInstance, payload: LoginPayload): Promise<SessionUser> {
-  const { data } = await client.post('/auth/login', payload);
+  const { data } = await client.post('/auth/login', { ...payload, remember: true });
   return toSessionUser(parseResponse(loginResponseSchema, data).user);
 }
 

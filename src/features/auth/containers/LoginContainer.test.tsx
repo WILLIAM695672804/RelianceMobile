@@ -49,6 +49,7 @@ describe('LoginContainer', () => {
     expect(JSON.parse(mock.history.post[0]?.data as string)).toEqual({
       email: 'technicien@example.test',
       password: 'secret',
+      remember: true,
     });
   });
 
@@ -106,6 +107,7 @@ describe('LoginContainer', () => {
       email: 'technicien@example.test',
       password: 'secret',
       code: '123456',
+      remember: true,
     });
   });
 

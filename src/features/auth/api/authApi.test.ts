@@ -31,7 +31,11 @@ describe('authApi', () => {
 
     const user = await login(client, { email: 'technicien@example.test', password: 'secret' });
 
-    expect(lastBody('post')).toEqual({ email: 'technicien@example.test', password: 'secret' });
+    expect(lastBody('post')).toEqual({
+      email: 'technicien@example.test',
+      password: 'secret',
+      remember: true,
+    });
     expect(user).toMatchObject({ role: 'technicien', email: 'technicien@example.test' });
   });
 
@@ -45,6 +49,7 @@ describe('authApi', () => {
       email: 'a@example.test',
       password: 'secret',
       code: '123456',
+      remember: true,
     });
   });
 
