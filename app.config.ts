@@ -1,26 +1,29 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 const isProduction = process.env.EXPO_PUBLIC_ENV === 'production';
+// Préproduction : identifiant et schéma propres, pour cohabiter avec la version de développement.
+const isStaging = process.env.EXPO_PUBLIC_ENV === 'staging';
+const appId = isStaging ? 'cm.reliance.mobile.preprod' : 'cm.reliance.mobile';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'Reliance',
+  name: isStaging ? 'Reliance Préprod' : 'Reliance',
   slug: 'reliance-mobile',
   version: '0.1.0',
-  scheme: 'reliance',
+  scheme: isStaging ? 'reliance-preprod' : 'reliance',
   // Rotation permise (ADR 0009) : ce réglage écrasait le « default » d'app.json.
   orientation: 'default',
   userInterfaceStyle: 'automatic',
   ios: {
     ...config.ios,
-    bundleIdentifier: 'cm.reliance.mobile',
+    bundleIdentifier: appId,
     supportsTablet: false,
     // HTTP en clair toléré hors production uniquement (backend local).
     infoPlist: isProduction ? {} : { NSAppTransportSecurity: { NSAllowsArbitraryLoads: true } },
   },
   android: {
     ...config.android,
-    package: 'cm.reliance.mobile',
+    package: appId,
   },
   experiments: { typedRoutes: true },
   plugins: [
