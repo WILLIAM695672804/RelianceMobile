@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, LinearGradient, Pattern, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
 
 import { useTheme } from '@/core/theme';
 import { formatAmount, formatRating } from '@/shared/format';
@@ -46,6 +46,7 @@ export interface TechWork {
 export interface TechReview {
   id: string;
   author: string;
+  photo?: string | null;
   rating: number;
   text: string;
   when: string;
@@ -109,7 +110,7 @@ export function TechProfileView(props: TechProfileViewProps) {
       style={{
         width: 44,
         height: 44,
-        borderRadius: 22,
+        borderRadius: theme.radius.tile,
         backgroundColor: 'rgba(0, 0, 0, 0.25)',
         alignItems: 'center',
         justifyContent: 'center',
@@ -122,6 +123,7 @@ export function TechProfileView(props: TechProfileViewProps) {
   return (
     <Screen
       testID="profil-technicien"
+      bleedTop
       footer={
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
           <Pressable
@@ -158,23 +160,18 @@ export function TechProfileView(props: TechProfileViewProps) {
     >
       <View
         style={{
-          height: 220 - insets.top,
-          marginTop: -insets.top,
+          height: 190 + insets.top,
           paddingTop: insets.top,
           overflow: 'hidden',
         }}
       >
         <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
           <Defs>
-            <LinearGradient id={`fond${ids}`} x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor={color} />
-              <Stop offset="1" stopColor={color} stopOpacity={0.86} />
-            </LinearGradient>
             <Pattern id={`points${ids}`} patternUnits="userSpaceOnUse" width={14} height={14}>
               <Circle cx={7} cy={7} r={1} fill="rgba(255,255,255,0.3)" />
             </Pattern>
           </Defs>
-          <Rect width="100%" height="100%" fill={`url(#fond${ids})`} />
+          <Rect width="100%" height="100%" fill={color} />
           <Rect width="100%" height="100%" fill={`url(#points${ids})`} opacity={0.25} />
         </Svg>
         <View
@@ -204,11 +201,10 @@ export function TechProfileView(props: TechProfileViewProps) {
               height: 96,
               borderRadius: 24,
               padding: 4,
-              backgroundColor: '#ffffff',
-              boxShadow: '0px 8px 24px rgba(0, 0, 0, 0.15)',
+              backgroundColor: theme.colors.background,
             }}
           >
-            <Avatar name={tech.name} color={color} size={88} />
+            <Avatar name={tech.name} uri={tech.photo} color={color} size={88} />
           </View>
           <View style={{ flexDirection: 'row', gap: 6, paddingBottom: 6 }}>
             {tech.kycApproved ? (
@@ -354,7 +350,7 @@ export function TechProfileView(props: TechProfileViewProps) {
               {props.reviews.map((review) => (
                 <Card key={review.id} padding={14}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Avatar name={review.author} size={32} color="#888888" />
+                    <Avatar name={review.author} uri={review.photo} size={32} color="#888888" />
                     <View style={{ flex: 1 }}>
                       <Text variant="labelStrong">{review.author}</Text>
                       <Text variant="caption" tone="muted" style={{ fontSize: 10 }}>

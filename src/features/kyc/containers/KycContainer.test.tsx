@@ -84,4 +84,33 @@ describe('KycContainer', () => {
     expect(await screen.findByText('Carte nationale d’identité')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Continuer en mode limité' })).toBeOnTheScreen();
   });
+
+  it('importe la pièce depuis la galerie, jamais le selfie, et refuse un fichier trop lourd', async () => {
+    const api = axios.create({ baseURL: 'http://api.test/api/v1' });
+    const mock = new MockAdapter(api);
+    mock.onGet('/auth/kyc/mine').reply(200, []);
+    mock.onPost('/auth/kyc/upload').reply(200, kycUploaded);
+    await renderWithProviders(<KycContainer onBack={jest.fn()} onDone={jest.fn()} />, {
+      api,
+      translations: [kycTranslations],
+    });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole('button', { name: 'Passeport' }));
+
+    jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: 'file:///cache/a.jpg', width: 1, height: 1, fileSize: 6 * 1024 * 1024 }],
+    } as ImagePicker.ImagePickerResult);
+    await user.press(screen.getByRole('button', { name: 'Galerie' }));
+    expect(await screen.findByText(/dépasse 5 Mo/)).toBeOnTheScreen();
+
+    jest
+      .mocked(ImagePicker.launchImageLibraryAsync)
+      .mockResolvedValueOnce(picked('file:///cache/b.jpg'));
+    await user.press(screen.getByRole('button', { name: 'Galerie' }));
+    await user.press(await screen.findByRole('button', { name: 'Utiliser' }));
+
+    expect(await screen.findByRole('button', { name: 'Prendre le selfie' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Galerie' })).toBeNull();
+  });
 });

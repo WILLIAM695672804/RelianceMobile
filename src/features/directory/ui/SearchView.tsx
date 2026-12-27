@@ -236,7 +236,7 @@ function Results({
             backgroundColor: pressed ? theme.colors.surfaceMuted : 'transparent',
           })}
         >
-          <Avatar name={result.title} size={40} />
+          <Avatar name={result.title} uri={result.photo} size={40} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text
               variant="labelStrong"

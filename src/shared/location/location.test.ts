@@ -35,6 +35,27 @@ describe('location', () => {
     await expect(locateDevice()).resolves.toEqual({ status: 'unavailable' });
   });
 
+  it('se replie sur la dernière position connue si le GPS échoue', async () => {
+    jest.mocked(Location.getCurrentPositionAsync).mockRejectedValueOnce(new Error('GPS'));
+    jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValueOnce({
+      coords: { latitude: 4, longitude: 9 },
+    } as Location.LocationObject);
+
+    await expect(locateDevice()).resolves.toMatchObject({
+      status: 'located',
+      place: { latitude: 4, longitude: 9 },
+    });
+  });
+
+  it('n’attend pas indéfiniment un GPS muet', async () => {
+    jest.useFakeTimers();
+    jest.mocked(Location.getCurrentPositionAsync).mockReturnValueOnce(new Promise(() => {}));
+    const result = locateDevice();
+    await jest.advanceTimersByTimeAsync(12_000);
+    await expect(result).resolves.toEqual({ status: 'unavailable' });
+    jest.useRealTimers();
+  });
+
   it('locateDevice conserve la position si le géocodage inverse échoue', async () => {
     jest.mocked(Location.reverseGeocodeAsync).mockRejectedValueOnce(new Error('indisponible'));
 
@@ -49,7 +70,7 @@ describe('location', () => {
       latitude: 4.0511,
       longitude: 9.7679,
       label: 'Akwa, Douala',
-      city: null,
+      city: 'Yaoundé',
     });
   });
 

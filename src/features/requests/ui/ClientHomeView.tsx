@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -10,7 +11,9 @@ import {
   Card,
   PhaseBar,
   VerifiedMark,
+  DomainIcon,
   Icon,
+  ListRow,
   GeoMap,
   Screen,
   Section,
@@ -31,6 +34,8 @@ export interface ActiveIntervention {
 }
 
 export interface ClientHomeViewProps {
+  /** Photo de profil ; à défaut, les initiales. */
+  photo?: string | null;
   firstName: string;
   hasUnreadNotifications: boolean;
   categories: readonly ServiceCategory[];
@@ -46,6 +51,10 @@ export interface ClientHomeViewProps {
   onAllTechs: () => void;
   onOpenActive: (requestId: string) => void;
   onChatActive: (requestId: string) => void;
+  /** Suivi miniature de la demande la plus avancée. */
+  tracker?: ReactNode;
+  /** Liste de toutes les demandes. */
+  onAllRequests?: () => void;
 }
 
 /** Accueil client (maquette `ClientHomeScreen`), présentation pure. */
@@ -54,14 +63,10 @@ export function ClientHomeView(props: ClientHomeViewProps) {
   const theme = useTheme();
   const { gutter, columns } = useResponsive();
   const dark = theme.scheme === 'dark';
-  const cols = columns(100, 10, 4);
+  const cols = columns(88, 10, 4);
 
   const link = (label: string, onPress: () => void) => (
-    <Pressable
-      accessibilityRole="link"
-      onPress={onPress}
-      style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' }}
-    >
+    <Pressable accessibilityRole="link" onPress={onPress} hitSlop={(MIN_TOUCH_TARGET - 18) / 2}>
       <Text variant="label" tone="primary">
         {label}
       </Text>
@@ -81,7 +86,7 @@ export function ClientHomeView(props: ClientHomeViewProps) {
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Avatar name={props.firstName} size={42} />
+          <Avatar name={props.firstName} uri={props.photo} size={42} />
           <View>
             <Text variant="caption" tone="muted" style={{ fontFamily: theme.fontFamily.body }}>
               {t('requests:home2.hello')}
@@ -116,7 +121,7 @@ export function ClientHomeView(props: ClientHomeViewProps) {
                 width: 8,
                 height: 8,
                 borderRadius: 4,
-                backgroundColor: theme.colors.danger,
+                backgroundColor: theme.colors.primary,
               }}
             />
           ) : null}
@@ -159,7 +164,7 @@ export function ClientHomeView(props: ClientHomeViewProps) {
               justifyContent: 'center',
             }}
           >
-            <Icon name="plus" size={24} strokeWidth={2.5} color="#ffffff" />
+            <Icon name="plus" size={24} color="#ffffff" />
           </View>
           <View style={{ flex: 1 }}>
             <Text
@@ -183,6 +188,30 @@ export function ClientHomeView(props: ClientHomeViewProps) {
         </Pressable>
       </View>
 
+      {props.tracker ? (
+        <Section
+          title={t('requests:home2.ongoing')}
+          action={
+            props.onAllRequests
+              ? link(t('requests:home2.allRequests'), props.onAllRequests)
+              : undefined
+          }
+        >
+          <View style={{ paddingHorizontal: gutter }}>{props.tracker}</View>
+        </Section>
+      ) : props.onAllRequests ? (
+        <View style={{ paddingHorizontal: gutter, paddingBottom: 20 }}>
+          <Card padding={0}>
+            <ListRow
+              icon="list"
+              title={t('requests:list.title')}
+              detail={t('requests:home2.allRequestsHint')}
+              onPress={props.onAllRequests}
+            />
+          </Card>
+        </View>
+      ) : null}
+
       <Section
         title={t('requests:home2.categories')}
         action={link(t('requests:home2.seeAll'), props.onAllCategories)}
@@ -191,7 +220,6 @@ export function ClientHomeView(props: ClientHomeViewProps) {
           style={{ paddingHorizontal: gutter, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}
         >
           {props.categories.map((category) => {
-            const color = category.color ?? theme.colors.primary;
             return (
               <Pressable
                 key={category.slug}
@@ -211,18 +239,7 @@ export function ClientHomeView(props: ClientHomeViewProps) {
                   backgroundColor: pressed ? theme.colors.surfaceMuted : theme.colors.surface,
                 })}
               >
-                <View
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 12,
-                    backgroundColor: `${color}1A`,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Icon name={category.icon} size={22} color={color} />
-                </View>
+                <DomainIcon domain={category.domain} fallback={category.icon} />
                 <Text
                   variant="caption"
                   align="center"
@@ -322,7 +339,7 @@ export function ClientHomeView(props: ClientHomeViewProps) {
                 <View
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}
                 >
-                  <Avatar name={tech.name} color={tech.color} size={40} />
+                  <Avatar name={tech.name} uri={tech.photo} color={tech.color} size={40} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text variant="labelStrong" numberOfLines={1}>
                       {tech.name}

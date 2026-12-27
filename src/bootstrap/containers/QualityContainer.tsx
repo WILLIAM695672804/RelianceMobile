@@ -1,11 +1,18 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useStorageUrl } from '@/core/api';
 import { describeError, normalizeError } from '@/core/errors';
 import { interventionForRequest, useInterventions } from '@/features/interventions';
-import { MissionClosedView, ValidationView, type WorkCheck } from '@/features/missions';
-import { useRequest } from '@/features/requests';
+import { billingKeys } from '@/features/billing';
+import {
+  MissionClosedView,
+  missionsKeys,
+  ValidationView,
+  type WorkCheck,
+} from '@/features/missions';
+import { requestsKeys, useRequest } from '@/features/requests';
 import { holdForRequest, useCaptureHold, useHolds } from '@/features/wallet';
 import { formatDate } from '@/shared/format';
 import { QueryGate, useToast } from '@/shared/ui';
@@ -43,10 +50,14 @@ export function QualityContainer(props: QualityContainerProps) {
   const holds = useHolds();
   const hold = holds.data ? holdForRequest(holds.data, props.requestId) : null;
   const capture = useCaptureHold(hold?.id ?? '');
-  const [released, setReleased] = useState<number | null>(null);
+  const queryClient = useQueryClient();
+  const [justReleased, setReleased] = useState<number | null>(null);
+  // Paiement déjà versé : l'écran rouvert affiche la clôture, et non une seconde validation.
+  const settlement = request.data?.settlement;
+  const released = justReleased ?? (settlement?.status === 'paid' ? settlement.amount : null);
 
   const report = interventionForRequest(interventions.data ?? [], props.requestId);
-  const technicianName = report?.technician?.name ?? '';
+  const technicianName = report?.technician?.name ?? request.data?.counterpart?.name ?? '';
 
   const validate = async () => {
     if (!hold) {
@@ -56,6 +67,9 @@ export function QualityContainer(props: QualityContainerProps) {
     try {
       await capture.mutateAsync({ payeeId: props.technicianId, method: PAYOUT_METHOD });
       setReleased(hold.amount);
+      for (const queryKey of [missionsKeys.all, requestsKeys.all, billingKeys.all]) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
     } catch (error) {
       toast.show({ kind: 'error', title: describeError(normalizeError(error), t) });
     }
@@ -65,6 +79,7 @@ export function QualityContainer(props: QualityContainerProps) {
     return (
       <MissionClosedView
         technicianName={technicianName}
+        technicianPhoto={report?.technician?.avatar_url ?? request.data?.counterpart?.avatar_url}
         reference={`#${props.requestId.slice(0, 8).toUpperCase()}`}
         summary={request.data?.title ?? ''}
         amount={released}

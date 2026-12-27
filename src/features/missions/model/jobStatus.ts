@@ -54,6 +54,11 @@ export function timelineIndexOf(status: string): number {
   return isKnownStatus(status) ? JOB_TIMELINE.indexOf(status) : -1;
 }
 
+/** Le technicien est attendu ou au travail : sa position est transmise au client. */
+export function isMissionLive(status: string): boolean {
+  return status === 'en_route' || status === 'arrived' || status === 'in_progress';
+}
+
 export function isJobClosed(status: string): boolean {
   return status === 'completed' || status === 'cancelled';
 }

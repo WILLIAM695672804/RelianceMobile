@@ -1,8 +1,9 @@
-import type { AxiosInstance } from 'axios';
+import type { AxiosInstance, AxiosProgressEvent } from 'axios';
 
 import { appendFile, MULTIPART_HEADERS, parseResponse } from '@/core/api';
 
 import {
+  cancellationResponseSchema,
   requestEnvelopeSchema,
   requestPageSchema,
   type CreateRequestPayload,
@@ -22,10 +23,27 @@ export async function fetchRequest(client: AxiosInstance, id: string): Promise<S
   return parseResponse(requestEnvelopeSchema, data).data;
 }
 
+/** `POST /requests/{id}/cancel` : le transport reste dû au technicien qui s'est déplacé. */
+export async function cancelRequest(
+  client: AxiosInstance,
+  id: string,
+  reason: string,
+): Promise<{ travelPaid: boolean }> {
+  const { data } = await client.post(`/requests/${encodeURIComponent(id)}/cancel`, { reason });
+  return { travelPaid: parseResponse(cancellationResponseSchema, data).data.travel_paid };
+}
+
+export interface UploadOptions {
+  /** Part transmise, de 0 à 1 ; jamais appelée si la taille totale est inconnue. */
+  onProgress?: (fraction: number) => void;
+  signal?: AbortSignal;
+}
+
 /** `POST /requests` (multipart ; photos en `photos[i]`) : demande créée et analysée. */
 export async function createRequest(
   client: AxiosInstance,
   payload: CreateRequestPayload,
+  options: UploadOptions = {},
 ): Promise<ServiceRequest> {
   const form = new FormData();
   form.append('title', payload.title);
@@ -36,6 +54,17 @@ export async function createRequest(
   if (payload.addressLabel) form.append('address_label', payload.addressLabel);
   if (payload.city) form.append('city', payload.city);
   payload.photos.forEach((photo, index) => appendFile(form, `photos[${index}]`, photo));
-  const { data } = await client.post('/requests', form, { headers: MULTIPART_HEADERS });
+  const { onProgress, signal } = options;
+  const { data } = await client.post('/requests', form, {
+    headers: MULTIPART_HEADERS,
+    ...(signal ? { signal } : null),
+    ...(onProgress
+      ? {
+          onUploadProgress: ({ loaded, total }: AxiosProgressEvent) => {
+            if (total) onProgress(loaded / total);
+          },
+        }
+      : null),
+  });
   return parseResponse(requestEnvelopeSchema, data).data;
 }

@@ -11,10 +11,12 @@ export function hrefForTarget(target: NotificationTarget, role: Role | null): Hr
       return { pathname: '/conversations/[id]', params: { id: target.id } };
     case 'request':
       return { pathname: '/requests/[id]', params: { id: target.id } };
+    case 'quotes':
+      return { pathname: '/quotes/[requestId]', params: { requestId: target.id } };
     case 'mission':
       return '/technicien/mission';
-    case 'proposals':
-      return '/technicien';
+    case 'proposal':
+      return { pathname: '/proposals/[id]', params: { id: target.id } };
     case 'wallet':
       if (role === 'client') return '/client/wallet';
       if (role === 'technicien') return '/technicien/wallet';

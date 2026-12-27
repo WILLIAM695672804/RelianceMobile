@@ -11,7 +11,6 @@ import {
   forgotPassword,
   generateTwoFactor,
   login,
-  register,
   resendVerification,
   resetPassword,
 } from './authApi';
@@ -62,23 +61,6 @@ describe('authApi', () => {
       kind: 'contract',
     });
     jest.restoreAllMocks();
-  });
-
-  it('register envoie le corps d’inscription', async () => {
-    const { client, mock, lastBody } = setup();
-    mock.onPost('/auth/register').reply(201, { ...loginSuccess, message: 'Inscription réussie' });
-    const payload = {
-      role: 'client' as const,
-      name: 'Awa',
-      email: 'awa@example.test',
-      password: 'motdepasse',
-      password_confirmation: 'motdepasse',
-    };
-
-    const user = await register(client, payload);
-
-    expect(lastBody('post')).toEqual(payload);
-    expect(user.id).toBe(loginSuccess.user.id);
   });
 
   it('fetchAccount lit /auth/me', async () => {

@@ -40,7 +40,7 @@ export function DetailHeader({ eyebrow, title, onBack, trailing }: DetailHeaderP
         <Text
           variant="bodyStrong"
           accessibilityRole="header"
-          numberOfLines={1}
+          numberOfLines={2}
           style={{ fontFamily: theme.fontFamily.display, letterSpacing: -0.3 }}
         >
           {title}

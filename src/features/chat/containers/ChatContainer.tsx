@@ -62,7 +62,10 @@ export function chatContact(
   const name = names.length > 0 ? names.join(', ') : (conversation.subject ?? labels.fallback);
   const context =
     conversation.subject && conversation.subject !== name ? conversation.subject : labels.context;
-  return { name, online: false, context };
+  const members = otherMembers(conversation, selfId);
+  // Une photo désigne une personne : aucune pour une conversation à plusieurs.
+  const photo = members.length === 1 ? members[0]!.avatar_url : null;
+  return { name, photo, online: false, context };
 }
 
 export interface ChatContainerProps {
@@ -92,12 +95,14 @@ export function ChatContainer({ conversationId, onBack }: ChatContainerProps) {
   const onSend = async (text: string) => {
     try {
       await send.mutateAsync(text);
+      return true;
     } catch (error) {
       toast.show({
         kind: 'error',
         title: t('chat:thread.sendFailed'),
         body: describeError(normalizeError(error), t),
       });
+      return false;
     }
   };
 
@@ -112,7 +117,7 @@ export function ChatContainer({ conversationId, onBack }: ChatContainerProps) {
           items={toChatItems(messages.data ?? [], selfId, { today: t('chat:thread.today') })}
           sending={send.isPending}
           onBack={onBack}
-          onSend={(text) => void onSend(text)}
+          onSend={onSend}
         />
       )}
     </QueryGate>

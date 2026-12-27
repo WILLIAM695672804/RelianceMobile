@@ -1,16 +1,19 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, Switch, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useTheme } from '@/core/theme';
 import {
   Avatar,
+  Banner,
   Button,
   Card,
   Icon,
+  Logo,
   Pill,
   Screen,
   Section,
   Text,
+  Toggle,
   type IconName,
 } from '@/shared/ui';
 
@@ -32,9 +35,13 @@ export interface AccountGroup {
 }
 
 export interface AccountViewProps {
+  /** Photo de profil ; à défaut, les initiales. */
+  photo?: string | null;
   name: string;
   email: string;
   badges: readonly { label: string; tone: 'success' | 'primary'; icon?: IconName }[];
+  /** Invitation à compléter le profil. */
+  notice?: { message: string; onPress: () => void };
   groups: readonly AccountGroup[];
   version: string;
   onItem: (key: string) => void;
@@ -57,7 +64,7 @@ export function AccountView(props: AccountViewProps) {
       <View style={{ paddingHorizontal: 20, paddingBottom: 20 }}>
         <Card padding={20}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <Avatar name={props.name} size={64} />
+            <Avatar name={props.name} uri={props.photo} size={64} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text
                 variant="section"
@@ -84,6 +91,12 @@ export function AccountView(props: AccountViewProps) {
           </View>
         </Card>
       </View>
+
+      {props.notice ? (
+        <View style={{ paddingHorizontal: 20, paddingBottom: 20 }}>
+          <Banner tone="warning" message={props.notice.message} onPress={props.notice.onPress} />
+        </View>
+      ) : null}
 
       {props.groups.map((group) => (
         <Section key={group.title} title={group.title}>
@@ -116,32 +129,20 @@ export function AccountView(props: AccountViewProps) {
                         width: 32,
                         height: 32,
                         borderRadius: 10,
-                        backgroundColor: theme.colors.surfaceHigh,
+                        backgroundColor: theme.tint.primary,
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
                     >
-                      <Icon name={item.icon} size={16} />
+                      <Icon name={item.icon} size={16} tone="primary" />
                     </View>
-                    <Text variant="label" style={{ flex: 1, color: theme.colors.text }}>
+                    <Text variant="body" style={{ flex: 1, fontSize: 15 }}>
                       {item.label}
                     </Text>
                     {item.badge ? <Pill label={item.badge} tone="warning" size="sm" /> : null}
-                    {item.done ? (
-                      <Icon name="check" size={16} strokeWidth={2.5} tone="success" />
-                    ) : null}
+                    {item.done ? <Icon name="check" size={16} tone="success" /> : null}
                     {toggled ? (
-                      <Switch
-                        value={item.toggle}
-                        onValueChange={(value) => props.onToggle?.(item.key, value)}
-                        accessible={false}
-                        importantForAccessibility="no-hide-descendants"
-                        trackColor={{
-                          false: theme.colors.outlineVariant,
-                          true: theme.colors.primary,
-                        }}
-                        thumbColor={theme.colors.surface}
-                      />
+                      <Toggle value={item.toggle === true} />
                     ) : (
                       <Icon name="chevronR" size={14} tone="muted" />
                     )}
@@ -155,7 +156,8 @@ export function AccountView(props: AccountViewProps) {
 
       <View style={{ paddingHorizontal: 20, gap: 16, alignItems: 'center' }}>
         <Button label={t('common:actions.logout')} variant="ghost" full onPress={props.onLogout} />
-        <Text variant="caption" tone="muted" style={{ fontSize: 11 }}>
+        <Logo />
+        <Text variant="caption" tone="muted" style={{ fontSize: 11, marginTop: -8 }}>
           {props.version}
         </Text>
       </View>

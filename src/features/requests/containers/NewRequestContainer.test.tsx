@@ -2,6 +2,7 @@ import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-na
 import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 
 import skills from '@/test/fixtures/profile/skills.json';
 import requestCreated from '@/test/fixtures/requests/request-created.json';
@@ -93,6 +94,28 @@ describe('NewRequestContainer', () => {
     append.mockRestore();
   });
 
+  it('montre la progression de l’envoi et revient au récapitulatif si l’on y renonce', async () => {
+    const { mock, onCreated, user } = await setup();
+    mock.onPost('/requests').reply(
+      (config) =>
+        new Promise((_, reject) => {
+          config.onUploadProgress?.({ loaded: 69, total: 100, bytes: 69, lengthComputable: true });
+          (config.signal as AbortSignal).addEventListener('abort', () =>
+            reject(new axios.CanceledError()),
+          );
+        }),
+    );
+    await fillUntilSummary(user);
+    await user.press(screen.getByRole('button', { name: 'Lancer le rapprochement' }));
+
+    expect(await screen.findByText('69 %')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Annuler l’envoi' }));
+
+    await waitFor(() => expect(screen.queryByText('69 %')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Lancer le rapprochement' })).toBeOnTheScreen();
+    expect(onCreated).not.toHaveBeenCalled();
+  });
+
   it('affiche les erreurs de validation renvoyées par le serveur', async () => {
     const { mock, onCreated, user } = await setup();
     mock.onPost('/requests').reply(422, requestValidationError);
@@ -109,5 +132,38 @@ describe('NewRequestContainer', () => {
     await setup('Plomberie');
     expect(await screen.findByRole('radio', { name: 'Plomberie générale' })).toBeOnTheScreen();
     expect(screen.queryByRole('radio', { name: 'Dépannage électrique' })).toBeNull();
+  });
+
+  it('accepte une adresse saisie lorsque la localisation est refusée', async () => {
+    const { user } = await setup();
+    await user.press(await screen.findByRole('radio', { name: 'Dépannage électrique' }));
+    await user.press(screen.getByRole('button', { name: 'Continuer' }));
+    await fireEvent.changeText(screen.getByLabelText('Intitulé court'), 'Panne de courant');
+    await fireEvent.changeText(
+      screen.getByLabelText('Description détaillée'),
+      'Plus de courant dans la cuisine depuis ce matin.',
+    );
+    jest.mocked(ImagePicker.launchCameraAsync).mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: 'file:///cache/panne.jpg', width: 1, height: 1 }],
+    } as ImagePicker.ImagePickerResult);
+    await user.press(screen.getByRole('button', { name: 'Prendre une photo' }));
+    await user.press(screen.getByRole('button', { name: 'Continuer' }));
+
+    jest
+      .mocked(Location.requestForegroundPermissionsAsync)
+      .mockResolvedValueOnce({ granted: false } as Location.LocationPermissionResponse);
+    await user.press(screen.getByRole('button', { name: 'Me localiser' }));
+    expect(await screen.findByText(/position a été refusé/)).toBeOnTheScreen();
+
+    // Le géocodeur Android exige la même autorisation : le repère posé à la main reste possible.
+    jest.mocked(Location.geocodeAsync).mockRejectedValue(new Error('LocationUnauthorized'));
+    await fireEvent(screen.getByTestId('carte-reperable'), 'press', {
+      nativeEvent: { lngLat: [9.7, 4.05] },
+    });
+    expect(await screen.findByText('Repère placé sur la carte')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Ou saisissez une adresse'), 'Akwa, Douala');
+    await user.press(screen.getByRole('button', { name: 'Situer cette adresse' }));
+    expect(await screen.findByText('Akwa, Douala')).toBeOnTheScreen();
   });
 });

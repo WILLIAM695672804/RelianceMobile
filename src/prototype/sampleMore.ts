@@ -51,7 +51,7 @@ export function accountGroups(role: 'client' | 'technicien' | 'agence'): Account
         { key: 'identity', label: 'Informations personnelles', icon: 'user' },
         {
           key: 'security',
-          label: 'Sécurité et double authentification',
+          label: 'Sécurité et 2FA',
           icon: 'shield',
           badge: 'À activer',
         },
@@ -66,8 +66,10 @@ export function accountGroups(role: 'client' | 'technicien' | 'agence'): Account
       items:
         role === 'technicien'
           ? [
+              { key: 'history', label: 'Historique des missions', icon: 'list' },
               { key: 'planning', label: 'Planning', icon: 'calendar' },
-              { key: 'reputation', label: 'Réputation et badges', icon: 'badge' },
+              { key: 'reviews', label: 'Mes avis', icon: 'star' },
+              { key: 'reputation', label: 'Badges et niveaux', icon: 'badge' },
               { key: 'setup', label: 'Profil professionnel', icon: 'wrench' },
             ]
           : [
@@ -79,6 +81,8 @@ export function accountGroups(role: 'client' | 'technicien' | 'agence'): Account
       title: 'Préférences',
       items: [
         { key: 'notifications', label: 'Notifications', icon: 'bell' },
+        { key: 'language', label: 'Langue · Français', icon: 'sparkle' },
+        { key: 'dark', label: 'Mode sombre', icon: 'sun', toggle: false },
         { key: 'states', label: 'États vides et erreurs (démonstration)', icon: 'info' },
         { key: 'toasts', label: 'Toasts et bannières (démonstration)', icon: 'sparkle' },
       ],

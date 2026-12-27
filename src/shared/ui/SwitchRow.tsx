@@ -1,9 +1,10 @@
-import { Pressable, Switch, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useTheme } from '@/core/theme';
 
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
+import { Toggle } from './Toggle';
 
 export interface SwitchRowProps {
   label: string;
@@ -12,6 +13,8 @@ export interface SwitchRowProps {
   value: boolean;
   onChange: (value: boolean) => void;
   disabled?: boolean;
+  /** État favorable mis en avant : vert plein (« Disponible »). */
+  success?: boolean;
   testID?: string;
 }
 
@@ -23,6 +26,7 @@ export function SwitchRow({
   value,
   onChange,
   disabled = false,
+  success = false,
   testID,
 }: SwitchRowProps) {
   const theme = useTheme();
@@ -51,12 +55,16 @@ export function SwitchRow({
             width: 36,
             height: 36,
             borderRadius: 10,
-            backgroundColor: theme.tint.primary,
+            backgroundColor: success
+              ? value
+                ? theme.colors.success
+                : theme.colors.outlineVariant
+              : theme.tint.primary,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Icon name={icon} size={18} tone="primary" />
+          <Icon name={icon} size={18} tone={success ? 'onPrimary' : 'primary'} />
         </View>
       ) : null}
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -67,16 +75,7 @@ export function SwitchRow({
           </Text>
         ) : null}
       </View>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        disabled={disabled}
-        accessible={false}
-        importantForAccessibility="no-hide-descendants"
-        trackColor={{ false: theme.colors.outlineVariant, true: theme.colors.primary }}
-        thumbColor={theme.colors.surface}
-        ios_backgroundColor={theme.colors.outlineVariant}
-      />
+      <Toggle value={value} success={success} />
     </Pressable>
   );
 }

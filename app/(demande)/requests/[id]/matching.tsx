@@ -14,6 +14,7 @@ export default function MatchingRoute() {
           params: { id, technicianId },
         })
       }
+      onTopUp={() => router.push('/wallet/recharge')}
       onClose={() => router.back()}
     />
   );

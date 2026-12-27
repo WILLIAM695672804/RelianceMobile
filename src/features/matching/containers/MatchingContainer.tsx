@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { describeError, normalizeError } from '@/core/errors';
 import type { TechSummary } from '@/shared/model';
-import { useToast } from '@/shared/ui';
+import { ConfirmSheet, useToast } from '@/shared/ui';
 
 import { useRequest } from '@/features/requests';
 
@@ -25,12 +25,14 @@ export function matchedToSummary(
   return {
     id: technician.id,
     name: technician.name,
+    photo: technician.avatar_url,
     skill: skill?.name ?? '',
     rating: technician.rating ?? null,
     jobs: technician.num_reviews ?? null,
     distanceKm: technician.distance_km ?? null,
     etaMin: null,
     price: skill?.hourly_rate ?? null,
+    travelFee: technician.travel_fee ?? null,
     verified: Boolean(technician.verified),
   };
 }
@@ -42,7 +44,11 @@ export interface MatchingContainerProps {
   /** Profil et offre détaillée ; aussi retenu lorsque le tarif est inconnu. */
   onViewProfile: (technicianId: string) => void;
   onClose: () => void;
+  /** Recharge du portefeuille, lorsque le solde ne couvre pas le transport. */
+  onTopUp: () => void;
 }
+
+export const PAYMENT_REQUIRED = 402;
 
 /**
  * Rapprochement : « Choisir » envoie la proposition au tarif affiché ; sans tarif connu, le
@@ -57,6 +63,8 @@ export function MatchingContainer(props: MatchingContainerProps) {
   const select = useSelectTechnician(props.requestId);
   const [choosingId, setChoosingId] = useState<string | null>(null);
 
+  const [shortage, setShortage] = useState<string | null>(null);
+
   const choose = async (tech: TechSummary) => {
     if (tech.price == null) {
       props.onViewProfile(tech.id);
@@ -69,25 +77,40 @@ export function MatchingContainer(props: MatchingContainerProps) {
       props.onSent();
     } catch (error) {
       const appError = normalizeError(error);
-      toast.show({ kind: 'error', title: describeError(appError, t) });
+      const message = describeError(appError, t);
+      if (appError.status === PAYMENT_REQUIRED) setShortage(message);
+      else toast.show({ kind: 'error', title: message });
     } finally {
       setChoosingId(null);
     }
   };
 
   return (
-    <MatchingView
-      // La demande fixe le tarif proposé : la recherche dure jusqu'à sa lecture (un échec est toléré).
-      status={
-        matches.isPending || request.isPending ? 'searching' : matches.isError ? 'error' : 'ready'
-      }
-      technicians={(matches.data ?? []).map((tech) => matchedToSummary(tech, requestedSkill))}
-      errorKind={matches.isError ? normalizeError(matches.error).kind : undefined}
-      choosingId={choosingId}
-      onChoose={(tech) => void choose(tech)}
-      onViewProfile={(tech) => props.onViewProfile(tech.id)}
-      onRetry={() => void matches.refetch()}
-      onClose={props.onClose}
-    />
+    <>
+      <MatchingView
+        // La demande fixe le tarif proposé : la recherche dure jusqu'à sa lecture (un échec est toléré).
+        status={
+          matches.isPending || request.isPending ? 'searching' : matches.isError ? 'error' : 'ready'
+        }
+        technicians={(matches.data ?? []).map((tech) => matchedToSummary(tech, requestedSkill))}
+        errorKind={matches.isError ? normalizeError(matches.error).kind : undefined}
+        choosingId={choosingId}
+        onChoose={(tech) => void choose(tech)}
+        onViewProfile={(tech) => props.onViewProfile(tech.id)}
+        onRetry={() => void matches.refetch()}
+        onClose={props.onClose}
+      />
+      <ConfirmSheet
+        visible={shortage !== null}
+        title={t('matching:travel.shortageTitle')}
+        message={shortage ?? ''}
+        confirmLabel={t('matching:travel.topUp')}
+        onConfirm={() => {
+          setShortage(null);
+          props.onTopUp();
+        }}
+        onCancel={() => setShortage(null)}
+      />
+    </>
   );
 }

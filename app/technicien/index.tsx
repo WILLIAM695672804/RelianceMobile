@@ -7,6 +7,7 @@ export default function TechHomeRoute() {
     <TechHomeContainer
       onNotifications={() => router.push('/notifications')}
       onOpenMission={() => router.push('/technicien/mission')}
+      onOpenRequest={(id) => router.push({ pathname: '/proposals/[id]', params: { id } })}
       onPlanning={() => router.push('/planning')}
       onRadar={() => router.push('/technicien/radar')}
     />

@@ -197,6 +197,7 @@ export function LeaderboardContainer({ selfId, onBack, onOpen }: LeaderboardCont
           ({ technician }) => ({
             id: technician.id,
             name: technician.name,
+            photo: technician.avatar_url,
             skill: technician.skills[0]?.category ?? technician.skills[0]?.name ?? '',
             rating: technician.rating ?? 0,
             reviews: technician.num_reviews ?? 0,

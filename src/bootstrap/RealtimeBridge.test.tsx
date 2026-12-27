@@ -3,7 +3,9 @@ import { act } from '@testing-library/react-native';
 import { createRealtimeService } from '@/core/realtime';
 import { createSessionStore } from '@/core/session';
 import { billingKeys } from '@/features/billing';
+import { chatKeys } from '@/features/chat';
 import { kycKeys } from '@/features/kyc';
+import { missionsKeys } from '@/features/missions';
 import { notificationsKeys } from '@/features/notifications';
 import { walletKeys } from '@/features/wallet';
 import { matchingKeys } from '@/features/matching';
@@ -114,6 +116,9 @@ describe('RealtimeBridge', () => {
     });
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: notificationsKeys.all });
+    // La messagerie et le suivi ouverts se mettent à jour sans attendre.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: chatKeys.all });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: missionsKeys.all });
   });
 
   it('relit le portefeuille à la mise à jour du solde', async () => {

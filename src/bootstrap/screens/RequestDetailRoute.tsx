@@ -24,6 +24,13 @@ export function RequestDetailRoute() {
       onOpenDispute={(requestId, against) =>
         router.push({ pathname: '/disputes/new', params: { requestId, against } })
       }
+      onTrack={(requestId) => router.push({ pathname: '/client/suivi', params: { requestId } })}
+      onOpenInvoice={(invoiceId) =>
+        router.push({ pathname: '/invoices/[id]', params: { id: invoiceId } })
+      }
+      onCancel={(requestId) =>
+        router.push({ pathname: '/requests/[id]/cancel', params: { id: requestId } })
+      }
       onBack={() => router.back()}
     />
   );

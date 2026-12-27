@@ -1,6 +1,6 @@
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
-import { useTheme, type Theme } from '@/core/theme';
+import { BRAND_ORANGE, useTheme, type Theme } from '@/core/theme';
 
 import { ICON_SHAPES, type IconName } from './icons';
 
@@ -27,12 +27,13 @@ const COLOR_BY_TONE: Record<IconTone, keyof Theme['colors']> = {
   success: 'success',
 };
 
-/** Trait Lucide des maquettes : 2 jusqu'à 14 points, 1,85 jusqu'à 18, 1,75 au-delà. */
-export function strokeFor(size: number): number {
-  if (size <= 14) return 2;
-  if (size <= 18) return 1.85;
-  return 1.75;
-}
+/** Tons sur lesquels les maquettes gardent l'accent orange ; les autres sont monochromes. */
+const ACCENTED: readonly (keyof Theme['colors'])[] = [
+  'text',
+  'textMuted',
+  'primary',
+  'onPrimaryFixed',
+];
 
 export interface IconProps {
   name: IconName;
@@ -41,60 +42,48 @@ export interface IconProps {
   tone?: IconTone;
   /** Couleur explicite, prioritaire sur `tone`. */
   color?: string;
-  /** Épaisseur imposée ; à défaut, celle des maquettes pour la taille. */
-  strokeWidth?: number;
+  /**
+   * Accent orange de l'icône. Par défaut, présent sur les couleurs neutres et l'accent du thème,
+   * absent sur les couleurs sémantiques et sur un fond déjà orange.
+   */
+  accent?: boolean;
   /** Fourni, l'icône devient porteuse de sens pour les lecteurs d'écran. */
   label?: string;
   testID?: string;
 }
 
-/** Icône au trait, tracés repris des maquettes. Décorative par défaut. */
+/** Icône pleine bicolore, tracés repris des maquettes. Décorative par défaut. */
 export function Icon({
   name,
   size = 20,
   tone = 'default',
   color,
-  strokeWidth,
+  accent,
   label,
   testID,
 }: IconProps) {
   const theme = useTheme();
-  const stroke = color ?? theme.colors[COLOR_BY_TONE[tone]];
-  const common = {
-    stroke,
-    strokeWidth: strokeWidth ?? strokeFor(size),
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    fill: 'none' as const,
-  };
+  const base = color ?? theme.colors[COLOR_BY_TONE[tone]];
+  const accented = accent ?? ACCENTED.some((key) => theme.colors[key] === base);
   return (
     <Svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
       testID={testID}
       accessible={label !== undefined}
       accessibilityRole={label !== undefined ? 'image' : undefined}
       accessibilityLabel={label}
       importantForAccessibility={label === undefined ? 'no' : 'yes'}
     >
-      {ICON_SHAPES[name].map((shape, index) => {
-        if (shape.kind === 'path') return <Path key={index} d={shape.d} {...common} />;
-        if (shape.kind === 'circle')
-          return <Circle key={index} cx={shape.cx} cy={shape.cy} r={shape.r} {...common} />;
-        return (
-          <Rect
-            key={index}
-            x={shape.x}
-            y={shape.y}
-            width={shape.width}
-            height={shape.height}
-            rx={shape.rx}
-            {...common}
-          />
-        );
-      })}
+      {ICON_SHAPES[name].map((d, index) => (
+        <Path
+          key={index}
+          d={d}
+          fillRule="evenodd"
+          fill={index > 0 && accented ? BRAND_ORANGE : base}
+        />
+      ))}
     </Svg>
   );
 }

@@ -1,3 +1,4 @@
+export { canPickDocument, pickDocument } from './pickDocument';
 export {
   pickImage,
   toUploadFile,

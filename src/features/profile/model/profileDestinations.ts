@@ -4,6 +4,8 @@ export type ProfileDestination =
   | 'password'
   | 'locations'
   | 'planning'
+  | 'requests'
+  | 'missions'
   | 'appointments'
   | 'invoices'
   | 'wallet'

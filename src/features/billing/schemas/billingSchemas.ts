@@ -13,11 +13,16 @@ export const quoteSchema = z.object({
   id: z.string(),
   request_id: z.string(),
   issuer_id: z.string().nullish(),
-  issuer: z.object({ id: z.string(), name: z.string() }).nullish(),
+  issuer: z
+    .object({ id: z.string(), name: z.string(), avatar_url: z.string().nullish() })
+    .nullish(),
   total_amount: decimalSchema,
   breakdown: z.array(quoteLineSchema).nullish().transform(asList),
   status: z.string(),
   valid_until: z.string().nullish(),
+  /** Contre-proposition du client, en attente de la réponse du technicien. */
+  counter_amount: decimalSchema.nullish(),
+  counter_message: z.string().nullish(),
   created_at: z.string().nullish(),
 });
 export type Quote = z.infer<typeof quoteSchema>;
@@ -37,7 +42,9 @@ export const invoiceSchema = z.object({
   client_id: z.string().nullish(),
   issuer_id: z.string().nullish(),
   client: z.object({ id: z.string(), name: z.string() }).nullish(),
-  issuer: z.object({ id: z.string(), name: z.string() }).nullish(),
+  issuer: z
+    .object({ id: z.string(), name: z.string(), avatar_url: z.string().nullish() })
+    .nullish(),
   amount: decimalSchema,
   tax_amount: decimalSchema.nullish(),
   reference: z.string().nullish(),
@@ -86,6 +93,12 @@ export const quoteFormSchema = z.object({
   ),
 });
 export type QuoteFormValues = z.infer<typeof quoteFormSchema>;
+
+/** Contre-proposition du client ; le plafond (montant du devis) est vérifié à l'envoi. */
+export const negotiationFormSchema = z.object({
+  amount: wholeAmount('billing:editor.errors.amountInvalid'),
+  message: z.string().max(500, 'billing:negotiation.messageTooLong'),
+});
 
 /** Corps de `POST /quotes`. */
 export interface QuotePayload {

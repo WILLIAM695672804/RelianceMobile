@@ -8,9 +8,11 @@ import { Text } from './Text';
 
 export interface TopBarProps {
   title: string;
-  /** Fourni, affiche le bouton rond de retour des maquettes. */
+  /** Fourni, affiche le bouton de retour des maquettes. */
   onBack?: () => void;
   backLabel?: string;
+  /** Écran modal : croix à la place du chevron. */
+  close?: boolean;
   /** Action textuelle ou bouton à droite. */
   trailing?: ReactNode;
   /** `start` : grand titre aligné à gauche (22 points) ; `center` : titre d'étape (15 points). */
@@ -18,11 +20,12 @@ export interface TopBarProps {
   testID?: string;
 }
 
-/** Barre de titre des maquettes : retour rond cerclé, titre, action à droite. */
+/** Barre de titre des maquettes : retour cerclé, titre, action à droite. */
 export function TopBar({
   title,
   onBack,
   backLabel,
+  close,
   trailing,
   align = 'start',
   testID,
@@ -41,7 +44,7 @@ export function TopBar({
         minHeight: 56,
       }}
     >
-      {onBack ? <BackButton onPress={onBack} label={backLabel} /> : null}
+      {onBack ? <BackButton onPress={onBack} label={backLabel} close={close} /> : null}
       <View style={{ flex: 1 }}>
         <Text
           variant={centered ? 'bodyStrong' : 'title'}
@@ -52,7 +55,7 @@ export function TopBar({
           {title}
         </Text>
       </View>
-      {trailing ?? (centered && onBack ? <View style={{ width: 40 }} /> : null)}
+      {trailing ?? (centered && onBack ? <View style={{ width: 44 }} /> : null)}
     </View>
   );
 }

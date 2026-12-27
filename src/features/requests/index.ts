@@ -6,7 +6,7 @@
  */
 
 export { requestsKeys } from './hooks/requestsKeys';
-export { useCreateRequest, useRequest, useRequests } from './hooks/useRequests';
+export { useCancelRequest, useCreateRequest, useRequest, useRequests } from './hooks/useRequests';
 export { requestsTranslations } from './i18n';
 export {
   countOpenRequests,
@@ -37,10 +37,16 @@ export {
   type DiagnosticReport,
   type DiagnosticViewProps,
 } from './ui/DiagnosticView';
-export { iconForCategory } from './model/categoryIcons';
+export { domainForCategory, iconForCategory } from './model/categoryIcons';
 export {
   NewRequestContainer,
   skillTiles,
   toRequestPlace,
   type NewRequestContainerProps,
 } from './containers/NewRequestContainer';
+export {
+  quoteSummarySchema,
+  settlementSchema,
+  travelSchema,
+  type Settlement,
+} from './schemas/requestSchemas';

@@ -27,6 +27,7 @@ export interface RatingValues {
 
 export interface RatingViewProps {
   technicianName: string;
+  technicianPhoto?: string | null;
   missionSummary: string;
   positiveTags: readonly string[];
   negativeTags: readonly string[];
@@ -48,7 +49,7 @@ export function RatingView(props: RatingViewProps) {
   const negative = rating > 0 && rating <= 2;
   const positive = rating >= 4;
   const tone = negative
-    ? theme.colors.danger
+    ? theme.colors.primary
     : positive
       ? theme.colors.success
       : theme.colors.warning;
@@ -101,7 +102,7 @@ export function RatingView(props: RatingViewProps) {
             backgroundColor: theme.colors.surface,
           }}
         >
-          <Avatar name={props.technicianName} size={56} />
+          <Avatar name={props.technicianName} uri={props.technicianPhoto} size={56} />
           <View style={{ flex: 1 }}>
             <Text variant="eyebrow" tone="muted" style={{ letterSpacing: 1 }}>
               {t('reviews:rate.done')}
@@ -115,15 +116,10 @@ export function RatingView(props: RatingViewProps) {
           </View>
         </View>
 
-        <Text variant="title" align="center" accessibilityRole="header" style={{ marginTop: 6 }}>
+        <Text variant="headline" accessibilityRole="header" style={{ fontSize: 28, marginTop: 14 }}>
           {t('reviews:rate.question')}
         </Text>
-        <Text
-          variant="label"
-          tone="muted"
-          align="center"
-          style={{ fontFamily: theme.fontFamily.body }}
-        >
+        <Text variant="body" tone="muted" style={{ fontSize: 14, marginTop: -6 }}>
           {t('reviews:rate.why')}
         </Text>
 
@@ -141,20 +137,15 @@ export function RatingView(props: RatingViewProps) {
                 accessibilityLabel={t('reviews:rate.star', { count: value })}
                 onPress={() => choose(value)}
                 style={{
-                  width: MIN_TOUCH_TARGET,
+                  flex: 1,
+                  maxWidth: 60,
                   height: MIN_TOUCH_TARGET + 4,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
                 <Svg width={44} height={44} viewBox="0 0 24 24">
-                  <Path
-                    d={STAR_PATH}
-                    fill={active ? tone : 'none'}
-                    stroke={active ? tone : theme.colors.outlineVariant}
-                    strokeWidth={1.5}
-                    strokeLinejoin="round"
-                  />
+                  <Path d={STAR_PATH} fill={active ? tone : theme.colors.outlineVariant} />
                 </Svg>
               </Pressable>
             );

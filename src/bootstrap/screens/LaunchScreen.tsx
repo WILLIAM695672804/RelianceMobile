@@ -1,17 +1,23 @@
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useSessionActions } from '@/core/session';
-import { useTheme } from '@/core/theme';
-import { ErrorState, Screen, Text } from '@/shared/ui';
+import { BRAND_INK } from '@/core/theme';
+import { BrandSplash, ErrorState, Screen, SPLASH_DURATION } from '@/shared/ui';
 
-/** E01 — Lancement : restaure la session ; la navigation réagit au changement de statut. */
+import { useIntro } from '../intro';
+
+/**
+ * E01 — Lancement : animation de la marque pendant la restauration de la session. La navigation
+ * réagit au changement de statut dès que l'animation est achevée.
+ */
 export function LaunchScreen() {
   const { t } = useTranslation();
-  const theme = useTheme();
   const { restore } = useSessionActions();
   const [offline, setOffline] = useState(false);
+  const finishIntro = useIntro((state) => state.finish);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -24,32 +30,37 @@ export function LaunchScreen() {
     };
   }, [restore, attempt]);
 
-  const retry = () => {
-    setOffline(false);
-    setAttempt((count) => count + 1);
-  };
+  useEffect(() => {
+    const timer = setTimeout(finishIntro, SPLASH_DURATION);
+    return () => clearTimeout(timer);
+  }, [finishIntro]);
 
+  if (offline) {
+    return (
+      <Screen scroll={false} testID="lancement">
+        <ErrorState
+          kind="network"
+          onRetry={() => {
+            setOffline(false);
+            setAttempt((count) => count + 1);
+          }}
+        />
+      </Screen>
+    );
+  }
   return (
-    <Screen scroll={false} testID="lancement">
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24 }}>
-        <Text
-          variant="display"
-          tone="primary"
-          accessibilityRole="header"
-          style={{ fontFamily: theme.fontFamily.display, fontSize: 40, lineHeight: 44 }}
-        >
-          {t('common:appName')}
-        </Text>
-        {offline ? (
-          <ErrorState kind="network" onRetry={retry} />
-        ) : (
-          <ActivityIndicator
-            color={theme.colors.primary}
-            size="large"
-            accessibilityLabel={t('common:states.loading')}
-          />
-        )}
-      </View>
-    </Screen>
+    <View
+      testID="lancement"
+      accessibilityLabel={t('common:states.loading')}
+      style={{
+        flex: 1,
+        backgroundColor: BRAND_INK,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <StatusBar style="light" />
+      <BrandSplash />
+    </View>
   );
 }

@@ -78,6 +78,26 @@ export async function rejectQuote(client: AxiosInstance, quoteId: string): Promi
   return quote(data);
 }
 
+/** `POST /quotes/{id}/negotiate` : contre-proposition du client. */
+export async function negotiateQuote(
+  client: AxiosInstance,
+  quoteId: string,
+  payload: { amount: number; message: string | null },
+): Promise<Quote> {
+  const { data } = await client.post(`/quotes/${segment(quoteId)}/negotiate`, payload);
+  return quote(data);
+}
+
+/** `POST /quotes/{id}/answer-counter` : le technicien accepte le montant proposé ou maintient le sien. */
+export async function answerCounter(
+  client: AxiosInstance,
+  quoteId: string,
+  accept: boolean,
+): Promise<Quote> {
+  const { data } = await client.post(`/quotes/${segment(quoteId)}/answer-counter`, { accept });
+  return quote(data);
+}
+
 /** `GET /invoices` : première page des factures reçues et émises. */
 export async function fetchInvoices(client: AxiosInstance): Promise<InvoicesResult> {
   const { data } = await client.get('/invoices');

@@ -4,13 +4,13 @@ import { Pressable, View } from 'react-native';
 
 import { useTheme, type Theme } from '@/core/theme';
 import {
+  BackButton,
   Banner,
   Button,
   Card,
   ChoiceChip,
   Field,
   Icon,
-  RadioRow,
   Screen,
   SectionLabel,
   SwitchRow,
@@ -19,6 +19,8 @@ import {
   TopBar,
   type IconName,
 } from '@/shared/ui';
+
+import { MonthRangePicker } from './MonthRangePicker';
 
 export type AgendaKind = 'mission' | 'pending' | 'block' | 'leave' | 'open';
 
@@ -46,7 +48,7 @@ function kindColor(kind: AgendaKind, theme: Theme): string {
     case 'block':
       return theme.colors.textMuted;
     case 'leave':
-      return theme.colors.danger;
+      return theme.colors.onPrimaryFixed;
     case 'open':
       return theme.colors.success;
     default:
@@ -58,6 +60,8 @@ export interface PlanningWeekViewProps {
   weekLabel: string;
   /** Initiales des jours, à partir du lundi. */
   dayLabels: readonly string[];
+  /** Quantièmes de la semaine, sous les initiales. */
+  dayNumbers?: readonly number[];
   todayIndex: number | null;
   stats: readonly { label: string; value: string; detail: string }[];
   events: readonly AgendaEvent[];
@@ -100,36 +104,42 @@ export function PlanningWeekView(props: PlanningWeekViewProps) {
         </View>
       }
     >
-      <TopBar
-        title={t('planning:week.title')}
-        onBack={props.onBack}
-        trailing={
-          <View style={{ flexDirection: 'row' }}>
-            <IconButton
-              icon="chevronL"
-              label={t('planning:week.previous')}
-              onPress={props.onPreviousWeek}
-            />
-            <IconButton
-              icon="chevronR"
-              label={t('planning:week.next')}
-              onPress={props.onNextWeek}
-            />
-          </View>
-        }
-      />
-      <Text
-        variant="caption"
-        tone="muted"
-        style={{ paddingHorizontal: 20, marginTop: -4, marginBottom: 12 }}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          paddingHorizontal: 16,
+          paddingTop: 8,
+          paddingBottom: 14,
+        }}
       >
-        {props.weekLabel}
-      </Text>
+        {props.onBack ? <BackButton onPress={props.onBack} /> : null}
+        <View style={{ flex: 1 }}>
+          <Text variant="eyebrow" tone="muted" style={{ letterSpacing: 1 }}>
+            {t('planning:week.title')}
+          </Text>
+          <Text variant="bodyStrong" accessibilityRole="header" numberOfLines={2}>
+            {props.weekLabel}
+          </Text>
+        </View>
+        <IconButton
+          icon="chevronL"
+          label={t('planning:week.previous')}
+          onPress={props.onPreviousWeek}
+        />
+        <IconButton icon="chevronR" label={t('planning:week.next')} onPress={props.onNextWeek} />
+      </View>
 
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 20, marginBottom: 16 }}>
         {props.stats.map((stat) => (
           <Card key={stat.label} padding={10} style={{ flex: 1 }}>
-            <Text variant="caption" tone="muted" style={{ fontSize: 10 }}>
+            <Text
+              variant="eyebrow"
+              tone="muted"
+              numberOfLines={1}
+              style={{ fontSize: 10, letterSpacing: 0.6, marginBottom: 2 }}
+            >
               {stat.label}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
@@ -148,6 +158,11 @@ export function PlanningWeekView(props: PlanningWeekViewProps) {
         <View style={{ flexDirection: 'row', marginLeft: 34, marginBottom: 6 }}>
           {props.dayLabels.map((label, index) => (
             <View key={`${label}-${index}`} style={{ flex: 1, alignItems: 'center' }}>
+              {props.dayNumbers ? (
+                <Text variant="eyebrow" tone="muted" style={{ fontSize: 10, letterSpacing: 0.3 }}>
+                  {label}
+                </Text>
+              ) : null}
               <View
                 style={{
                   width: 28,
@@ -162,11 +177,10 @@ export function PlanningWeekView(props: PlanningWeekViewProps) {
                 <Text
                   variant="labelStrong"
                   style={{
-                    color:
-                      index === props.todayIndex ? theme.colors.onPrimary : theme.colors.textMuted,
+                    color: index === props.todayIndex ? theme.colors.onPrimary : theme.colors.text,
                   }}
                 >
-                  {label}
+                  {props.dayNumbers ? String(props.dayNumbers[index]) : label}
                 </Text>
               </View>
             </View>
@@ -201,6 +215,7 @@ export function PlanningWeekView(props: PlanningWeekViewProps) {
                 .filter((event) => event.day === day)
                 .map((event) => {
                   const color = kindColor(event.kind, theme);
+                  const solid = event.kind === 'mission';
                   const height = Math.max(22, (event.end - event.start) * HOUR_HEIGHT - 2);
                   return (
                     <Pressable
@@ -215,21 +230,26 @@ export function PlanningWeekView(props: PlanningWeekViewProps) {
                         left: 2,
                         right: 2,
                         height,
-                        padding: 4,
+                        paddingVertical: 4,
+                        paddingHorizontal: 3,
                         borderRadius: 6,
-                        borderLeftWidth: 3,
-                        borderLeftColor: color,
-                        backgroundColor: `${color}1F`,
+                        borderWidth: solid ? 0 : 1,
+                        borderStyle: 'dashed',
+                        borderColor: color,
+                        backgroundColor: solid ? color : `${color}1F`,
                         overflow: 'hidden',
                       }}
                     >
                       <Text
                         variant="caption"
-                        numberOfLines={2}
+                        // Un mot seul se réduit plutôt que de se couper.
+                        numberOfLines={event.title.includes(' ') ? 2 : 1}
+                        adjustsFontSizeToFit={!event.title.includes(' ')}
+                        minimumFontScale={0.7}
                         style={{
                           fontSize: 9,
                           lineHeight: 11,
-                          color: theme.colors.text,
+                          color: solid ? theme.colors.onPrimary : color,
                           fontFamily: theme.fontFamily.bodySemiBold,
                         }}
                       >
@@ -241,7 +261,7 @@ export function PlanningWeekView(props: PlanningWeekViewProps) {
                             width: 6,
                             height: 6,
                             borderRadius: 3,
-                            backgroundColor: theme.colors.danger,
+                            backgroundColor: solid ? theme.colors.onPrimary : color,
                             marginTop: 2,
                           }}
                         />
@@ -296,7 +316,7 @@ function IconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: 40, height: 48, alignItems: 'center', justifyContent: 'center' }}
     >
       <Icon name={icon} size={18} />
     </Pressable>
@@ -336,12 +356,21 @@ export function BlockAgendaView({
   onCancel,
   onSubmit,
 }: BlockAgendaViewProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [values, setValues] = useState(initial);
   const set = <K extends keyof BlockValues>(key: K, value: BlockValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
   const days = daysBetween(values.from, values.to);
   const valid = days > 0;
+  const shownDate = (iso: string) =>
+    daysBetween(iso, iso) === 0
+      ? iso
+      : new Date(`${iso}T00:00:00Z`).toLocaleDateString(i18n.language, {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
+        });
 
   return (
     <Screen
@@ -370,52 +399,46 @@ export function BlockAgendaView({
         </View>
       }
     >
-      <TopBar title={t('planning:block.title')} align="center" onBack={onCancel} />
+      <TopBar title={t('planning:block.title')} align="center" close onBack={onCancel} />
       <View style={{ paddingHorizontal: 20, paddingTop: 12, gap: 14 }}>
         {formError ? <Banner tone="danger" message={formError} /> : null}
         <SectionLabel label={t('planning:block.reason')} />
-        <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
+        <View
+          accessibilityRole="radiogroup"
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+        >
           {BLOCK_REASONS.map((reason) => (
-            <RadioRow
+            <ReasonTile
               key={reason.key}
-              label={t(`planning:block.reasons.${reason.key}`)}
               icon={reason.icon}
+              label={t(`planning:block.reasons.${reason.key}`)}
               selected={values.reason === reason.key}
               onPress={() => set('reason', reason.key)}
             />
           ))}
         </View>
         <SectionLabel label={t('planning:block.period')} />
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <Field
-              label={t('planning:block.from')}
-              icon="calendar"
-              value={values.from}
-              onChangeText={(text) => set('from', text)}
-              placeholder="2026-03-19"
+        <Card padding={0}>
+          <PeriodLine label={t('planning:block.from')} value={shownDate(values.from)} />
+          <PeriodLine label={t('planning:block.to')} value={shownDate(values.to)} />
+          <View style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
+            <SwitchRow
+              label={t('planning:block.allDay')}
+              value={values.allDay}
+              onChange={(value) => set('allDay', value)}
             />
           </View>
-          <View style={{ flex: 1 }}>
-            <Field
-              label={t('planning:block.to')}
-              icon="calendar"
-              value={values.to}
-              onChangeText={(text) => set('to', text)}
-              placeholder="2026-03-21"
-            />
-          </View>
-        </View>
+        </Card>
+        <MonthRangePicker
+          from={values.from}
+          to={values.to}
+          onChange={(range) => setValues((current) => ({ ...current, ...range }))}
+        />
         {!valid ? (
           <Text variant="caption" tone="danger">
             {t('planning:block.invalid')}
           </Text>
         ) : null}
-        <SwitchRow
-          label={t('planning:block.allDay')}
-          value={values.allDay}
-          onChange={(value) => set('allDay', value)}
-        />
         <Field
           label={t('planning:block.note')}
           value={values.note}
@@ -424,6 +447,76 @@ export function BlockAgendaView({
         />
       </View>
     </Screen>
+  );
+}
+
+function ReasonTile({
+  icon,
+  label,
+  selected,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={{
+        width: '47%',
+        flexGrow: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        padding: 14,
+        borderRadius: 16,
+        borderWidth: 1.5,
+        borderColor: selected ? theme.colors.primary : theme.colors.border,
+        backgroundColor: selected ? `${theme.colors.primary}0A` : theme.colors.surface,
+      }}
+    >
+      <View
+        style={{
+          width: 32,
+          height: 32,
+          borderRadius: 10,
+          backgroundColor: selected ? theme.colors.primary : theme.colors.surfaceHigh,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon name={icon} size={16} tone={selected ? 'onPrimary' : 'default'} />
+      </View>
+      <Text variant="labelStrong" numberOfLines={1} style={{ flex: 1 }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function PeriodLine({ label, value }: { label: string; value: string }) {
+  const theme = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        padding: 14,
+        borderBottomWidth: 1,
+        borderBottomColor: theme.colors.divider,
+      }}
+    >
+      <Text variant="label" tone="muted">
+        {label}
+      </Text>
+      <Text variant="labelStrong">{value}</Text>
+    </View>
   );
 }
 
@@ -458,6 +551,8 @@ export interface AvailabilityViewProps {
   saving?: boolean;
   /** Seuls les horaires hebdomadaires sont proposés (ceux que le serveur conserve). */
   weeklyOnly?: boolean;
+  /** Pause de deux heures : suspend immédiatement les nouvelles demandes. */
+  pause?: { until: string | null; pending: boolean; onToggle: (active: boolean) => void };
   onBack: () => void;
   onSave: (values: AvailabilityValues) => void;
 }
@@ -468,6 +563,7 @@ export function AvailabilityView({
   initial,
   saving = false,
   weeklyOnly = false,
+  pause,
   onBack,
   onSave,
 }: AvailabilityViewProps) {
@@ -484,6 +580,7 @@ export function AvailabilityView({
     <Screen testID="disponibilites">
       <TopBar
         title={t('planning:availability.title')}
+        align="center"
         onBack={onBack}
         trailing={
           <TextAction
@@ -498,10 +595,16 @@ export function AvailabilityView({
           <Card
             padding={14}
             style={{
-              backgroundColor: values.available ? theme.tint.success : theme.colors.surface,
+              borderWidth: 1.5,
+              borderColor: values.available ? theme.colors.success : theme.colors.border,
+              backgroundColor: values.available
+                ? `${theme.colors.success}0A`
+                : theme.colors.surface,
             }}
           >
             <SwitchRow
+              success
+              icon="check"
               label={t(values.available ? 'planning:availability.on' : 'planning:availability.off')}
               hint={t(
                 values.available ? 'planning:availability.onHint' : 'planning:availability.offHint',
@@ -512,26 +615,34 @@ export function AvailabilityView({
           </Card>
         )}
 
+        {pause ? (
+          <Card padding={14}>
+            <SwitchRow
+              icon="clock"
+              label={t('planning:availability.pause')}
+              hint={
+                pause.until
+                  ? t('planning:availability.pauseUntil', { time: pause.until })
+                  : t('planning:availability.pauseHint')
+              }
+              value={pause.until !== null}
+              disabled={pause.pending}
+              onChange={pause.onToggle}
+            />
+          </Card>
+        ) : null}
+
         <View>
           <SectionLabel label={t('planning:availability.weekly')} />
           <Card padding={0}>
             {values.week.map((item, index) => (
-              <View
+              <DayRow
                 key={item.day}
-                style={{
-                  paddingHorizontal: 14,
-                  paddingVertical: 8,
-                  borderTopWidth: index === 0 ? 0 : 1,
-                  borderTopColor: theme.colors.divider,
-                }}
-              >
-                <SwitchRow
-                  label={dayNames[item.day] ?? String(item.day)}
-                  hint={item.open ? `${item.start} – ${item.end}` : t('planning:availability.rest')}
-                  value={item.open}
-                  onChange={(open) => setDay(item.day, { open })}
-                />
-              </View>
+                name={dayNames[item.day] ?? String(item.day)}
+                hours={item}
+                first={index === 0}
+                onToggle={() => setDay(item.day, { open: !item.open })}
+              />
             ))}
           </Card>
         </View>
@@ -575,5 +686,85 @@ export function AvailabilityView({
         />
       </View>
     </Screen>
+  );
+}
+
+/** Jour ouvré ou de repos ; toute la ligne bascule l'état. */
+function DayRow({
+  name,
+  hours,
+  first,
+  onToggle,
+}: {
+  name: string;
+  hours: WeeklyHours;
+  first: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const time = (value: string) => (
+    <View
+      style={{
+        paddingHorizontal: 7,
+        paddingVertical: 5,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+      }}
+    >
+      <Text variant="label">{value}</Text>
+    </View>
+  );
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={name}
+      accessibilityHint={
+        hours.open ? `${hours.start} – ${hours.end}` : t('planning:availability.rest')
+      }
+      accessibilityState={{ checked: hours.open }}
+      onPress={onToggle}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        minHeight: 56,
+        paddingHorizontal: 12,
+        borderTopWidth: first ? 0 : 1,
+        borderTopColor: theme.colors.divider,
+      }}
+    >
+      <View
+        style={{
+          width: 34,
+          height: 34,
+          borderRadius: 17,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: hours.open ? theme.colors.primary : theme.colors.surfaceHigh,
+        }}
+      >
+        <Text variant="labelStrong" tone={hours.open ? 'onPrimary' : 'muted'}>
+          {name.charAt(0)}
+        </Text>
+      </View>
+      <Text variant="bodyStrong" numberOfLines={1} style={{ flex: 1, fontSize: 14 }}>
+        {name}
+      </Text>
+      {hours.open ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          {time(hours.start)}
+          <Text variant="label" tone="muted">
+            –
+          </Text>
+          {time(hours.end)}
+        </View>
+      ) : (
+        <Text variant="label" tone="muted">
+          {t('planning:availability.rest')}
+        </Text>
+      )}
+    </Pressable>
   );
 }

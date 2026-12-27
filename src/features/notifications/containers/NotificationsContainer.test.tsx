@@ -53,7 +53,9 @@ describe('NotificationsContainer', () => {
     );
     const user = userEvent.setup();
 
-    await user.press(await screen.findByRole('button', { name: 'Tout lire' }));
+    // Le bouton existe dès le chargement, mais inactif : on attend la liste.
+    await screen.findByTestId(`notification-${UNREAD.id}`);
+    await user.press(screen.getByRole('button', { name: 'Tout lire' }));
     await waitFor(() =>
       expect(mock.history.post.some((r) => r.url === '/notifications/read-all')).toBe(true),
     );

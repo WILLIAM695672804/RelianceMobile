@@ -40,4 +40,14 @@ export {
   toRadarProposal,
   type RadarContainerProps,
 } from './containers/RadarContainer';
+export {
+  directionsUrl,
+  IncomingRequestContainer,
+  type IncomingRequestContainerProps,
+} from './containers/IncomingRequestContainer';
+export {
+  IncomingRequestView,
+  type IncomingRequestDetail,
+  type IncomingRequestViewProps,
+} from './ui/IncomingRequestView';
 export { RadarView, type RadarProposal, type RadarViewProps } from './ui/RadarView';

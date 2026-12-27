@@ -6,10 +6,9 @@ import { MAX_FONT_SCALE } from '@/core/responsive';
 import { useTheme } from '@/core/theme';
 import {
   Avatar,
-  BackButton,
   Button,
-  Card,
   ChoiceChip,
+  EmptyState,
   Icon,
   ImagePlaceholder,
   Pill,
@@ -17,11 +16,11 @@ import {
   Tabs,
   Text,
   TopBar,
-  VerifiedMark,
   type IconName,
 } from '@/shared/ui';
 
 export interface FeedPost {
+  photo?: string | null;
   id: string;
   author: string;
   role: string;
@@ -38,6 +37,7 @@ export interface FeedPost {
 }
 
 export interface FeedComment {
+  photo?: string | null;
   id: string;
   author: string;
   text: string;
@@ -60,13 +60,13 @@ function PostCard({
   const body = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-        <Avatar name={post.author} size={40} color={post.official ? '#2b2a36' : undefined} />
+        <Avatar name={post.author} uri={post.photo} size={40} brand={post.official} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Text variant="labelStrong" numberOfLines={1} style={{ flexShrink: 1 }}>
               {post.author}
             </Text>
-            {post.verified ? <VerifiedMark size={14} /> : null}
+            {post.verified ? <Icon name="shield" size={14} tone="success" /> : null}
             {post.official ? (
               <Pill label={t('social:feedView.official')} tone="primary" size="sm" />
             ) : null}
@@ -80,10 +80,9 @@ function PostCard({
         {post.title}
       </Text>
       <Text
-        variant="label"
-        tone="muted"
-        numberOfLines={expanded ? undefined : 3}
-        style={{ lineHeight: 20, fontFamily: theme.fontFamily.body }}
+        variant="body"
+        numberOfLines={expanded ? undefined : 4}
+        style={{ fontSize: 14, lineHeight: 21 }}
       >
         {post.body}
       </Text>
@@ -104,7 +103,15 @@ function PostCard({
     </>
   );
   return (
-    <Card padding={14}>
+    <View
+      style={{
+        paddingHorizontal: 16,
+        paddingTop: 14,
+        paddingBottom: 4,
+        borderBottomWidth: 1,
+        borderBottomColor: theme.colors.divider,
+      }}
+    >
       {onOpen ? (
         <Pressable accessibilityRole="button" accessibilityLabel={post.title} onPress={onOpen}>
           {body}
@@ -116,10 +123,7 @@ function PostCard({
         style={{
           flexDirection: 'row',
           gap: 18,
-          marginTop: 10,
-          paddingTop: 10,
-          borderTopWidth: 1,
-          borderTopColor: theme.colors.divider,
+          marginTop: 4,
         }}
       >
         <Pressable
@@ -129,8 +133,8 @@ function PostCard({
           onPress={onLike}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
         >
-          <Icon name="heart" size={18} tone={post.liked ? 'danger' : 'muted'} />
-          <Text variant="label" tone={post.liked ? 'danger' : 'muted'}>
+          <Icon name="heart" size={18} tone={post.liked ? 'primary' : 'muted'} />
+          <Text variant="label" tone={post.liked ? 'primary' : 'muted'}>
             {String(post.likes + (post.liked ? 1 : 0))}
           </Text>
         </Pressable>
@@ -141,7 +145,7 @@ function PostCard({
           </Text>
         </View>
       </View>
-    </Card>
+    </View>
   );
 }
 
@@ -170,27 +174,59 @@ export function FeedView({ posts, liked, onLike, onOpen, onCompose, onBack }: Fe
         activeKey={tab}
         onSelect={setTab}
       />
-      <View style={{ padding: 16, gap: 12 }}>
+      <View>
         {onCompose ? (
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={t('social:feedView.compose')}
             onPress={onCompose}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
               gap: 10,
-              padding: 14,
-              borderRadius: 16,
-              borderWidth: 1,
-              borderColor: theme.colors.border,
-              backgroundColor: theme.colors.surface,
+              paddingHorizontal: 16,
+              paddingVertical: 12,
+              borderBottomWidth: 1,
+              borderBottomColor: theme.colors.divider,
             }}
           >
-            <Icon name="edit" size={18} tone="primary" />
-            <Text variant="label" tone="muted">
-              {t('social:feedView.compose')}
-            </Text>
+            <View
+              style={{
+                flex: 1,
+                height: 40,
+                justifyContent: 'center',
+                paddingHorizontal: 16,
+                borderRadius: 20,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+              }}
+            >
+              <Text variant="label" tone="muted" numberOfLines={1}>
+                {t('social:feedView.compose')}
+              </Text>
+            </View>
+            <View
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+                backgroundColor: theme.tint.primary,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Icon name="image" size={18} tone="primary" />
+            </View>
           </Pressable>
+        ) : null}
+        {posts.length === 0 ? (
+          <EmptyState
+            icon="sparkle"
+            title={t('social:feedView.emptyTitle')}
+            message={t('social:feedView.emptyBody')}
+            actionLabel={onCompose ? t('social:feedView.emptyAction') : undefined}
+            onAction={onCompose}
+          />
         ) : null}
         {posts.map((post) => (
           <PostCard
@@ -242,7 +278,7 @@ export function PostView({
             style={{
               flex: 1,
               height: 44,
-              borderRadius: 14,
+              borderRadius: 22,
               borderWidth: 1,
               borderColor: theme.colors.border,
               paddingHorizontal: 12,
@@ -280,7 +316,7 @@ export function PostView({
             style={{
               width: 44,
               height: 44,
-              borderRadius: 12,
+              borderRadius: 22,
               backgroundColor: theme.colors.primary,
               alignItems: 'center',
               justifyContent: 'center',
@@ -292,23 +328,22 @@ export function PostView({
         </View>
       }
     >
-      <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-        <BackButton onPress={onBack} />
-      </View>
+      <TopBar title={t('social:postView.title')} align="center" onBack={onBack} />
+      <PostCard post={{ ...post, liked }} expanded onLike={onLike} />
       <View style={{ padding: 16, gap: 14 }}>
-        <PostCard post={{ ...post, liked }} expanded onLike={onLike} />
         <Text variant="eyebrow" tone="muted" style={{ letterSpacing: 1 }}>
           {t('social:postView.comments', { count: comments.length })}
         </Text>
         {comments.map((comment) => (
           <View key={comment.id} style={{ flexDirection: 'row', gap: 10 }}>
-            <Avatar name={comment.author} size={32} />
+            <Avatar name={comment.author} uri={comment.photo} size={32} />
             <View
               style={{
                 flex: 1,
                 padding: 12,
                 borderRadius: 14,
-                backgroundColor: theme.colors.surfaceMuted,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
               }}
             >
               <Text variant="labelStrong">{comment.author}</Text>
@@ -335,6 +370,7 @@ const KINDS: readonly { key: PostKind; icon: IconName }[] = [
 ];
 
 export interface ComposeViewProps {
+  photo?: string | null;
   author: string;
   suggestedTags: readonly string[];
   publishing?: boolean;
@@ -352,6 +388,7 @@ export interface ComposeViewProps {
 
 /** Rédaction d'une publication (maquette `CreatePostScreen`), présentation pure. */
 export function ComposeView({
+  photo,
   author,
   suggestedTags,
   publishing = false,
@@ -373,6 +410,7 @@ export function ComposeView({
       <TopBar
         title={t('social:composer.title')}
         align="center"
+        close
         onBack={onCancel}
         trailing={
           <Button
@@ -388,7 +426,7 @@ export function ComposeView({
       />
       <View style={{ paddingHorizontal: 20, gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Avatar name={author} size={40} />
+          <Avatar name={author} uri={photo} size={40} />
           <View style={{ flex: 1 }}>
             <Text variant="labelStrong">{author}</Text>
             {audiences ? (
@@ -407,9 +445,13 @@ export function ComposeView({
             ) : null}
           </View>
         </View>
-        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
+        <View
+          accessibilityRole="radiogroup"
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+        >
           {KINDS.map((item) => {
             const selected = item.key === kind;
+            const color = selected ? theme.colors.background : theme.colors.text;
             return (
               <Pressable
                 key={item.key}
@@ -417,62 +459,80 @@ export function ComposeView({
                 accessibilityState={{ selected }}
                 accessibilityLabel={t(`social:composer.kinds.${item.key}`)}
                 onPress={() => setKind(item.key)}
+                hitSlop={{ top: 6, bottom: 6 }}
                 style={{
-                  flex: 1,
+                  flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 4,
-                  paddingVertical: 10,
-                  borderRadius: 12,
+                  gap: 6,
+                  height: 36,
+                  paddingHorizontal: 12,
+                  borderRadius: 18,
                   borderWidth: 1,
-                  borderColor: selected ? theme.colors.primary : theme.colors.border,
-                  backgroundColor: selected ? theme.tint.primary : theme.colors.surface,
+                  borderColor: selected ? theme.colors.text : theme.colors.border,
+                  backgroundColor: selected ? theme.colors.text : theme.colors.surface,
                 }}
               >
-                <Icon name={item.icon} size={18} tone={selected ? 'primary' : 'muted'} />
-                <Text
-                  variant="caption"
-                  numberOfLines={1}
-                  tone={selected ? 'primary' : 'muted'}
-                  style={{ fontSize: 11 }}
-                >
+                <Icon name={item.icon} size={14} color={color} accent />
+                <Text variant="labelStrong" style={{ color }}>
                   {t(`social:composer.kinds.${item.key}`)}
                 </Text>
               </Pressable>
             );
           })}
         </View>
-        <TextInput
-          accessibilityLabel={t('social:composer.titleLabel')}
-          placeholder={t('social:composer.titleLabel')}
-          placeholderTextColor={theme.colors.textMuted}
-          value={title}
-          onChangeText={setTitle}
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
-          style={{
-            fontFamily: theme.fontFamily.display,
-            fontSize: 20,
-            color: theme.colors.text,
-            padding: 0,
-          }}
-        />
-        <TextInput
-          accessibilityLabel={t('social:composer.bodyLabel')}
-          placeholder={t('social:composer.bodyPlaceholder')}
-          placeholderTextColor={theme.colors.textMuted}
-          value={body}
-          onChangeText={setBody}
-          multiline
-          textAlignVertical="top"
-          maxFontSizeMultiplier={MAX_FONT_SCALE}
-          style={{
-            minHeight: 140,
-            fontFamily: theme.fontFamily.body,
-            fontSize: 15,
-            lineHeight: 22,
-            color: theme.colors.text,
-            padding: 0,
-          }}
-        />
+        {/* Textes indicatifs dessinés par nos soins, comme dans `Field` : Android rend les siens
+            dans la police du système. */}
+        <View>
+          {title.length === 0 ? (
+            <Text
+              variant="body"
+              tone="muted"
+              style={{
+                position: 'absolute',
+                fontFamily: theme.fontFamily.display,
+                fontSize: 20,
+                lineHeight: 26,
+              }}
+            >
+              {t('social:composer.titleLabel')}
+            </Text>
+          ) : null}
+          <TextInput
+            accessibilityLabel={t('social:composer.titleLabel')}
+            value={title}
+            onChangeText={setTitle}
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={{
+              fontFamily: theme.fontFamily.display,
+              fontSize: 20,
+              color: theme.colors.text,
+              padding: 0,
+            }}
+          />
+        </View>
+        <View>
+          {body.length === 0 ? (
+            <Text variant="body" tone="muted" style={{ position: 'absolute' }}>
+              {t('social:composer.bodyPlaceholder')}
+            </Text>
+          ) : null}
+          <TextInput
+            accessibilityLabel={t('social:composer.bodyLabel')}
+            value={body}
+            onChangeText={setBody}
+            multiline
+            textAlignVertical="top"
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={{
+              minHeight: 140,
+              fontFamily: theme.fontFamily.body,
+              fontSize: 15,
+              lineHeight: 22,
+              color: theme.colors.text,
+              padding: 0,
+            }}
+          />
+        </View>
         <Text variant="eyebrow" tone="muted" style={{ letterSpacing: 1 }}>
           {t('social:composer.tags')}
         </Text>

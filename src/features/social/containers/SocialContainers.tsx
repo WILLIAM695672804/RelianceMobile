@@ -32,6 +32,7 @@ export function toFeedPost(post: Post, t: Translate): FeedPost {
   return {
     id: post.id,
     author: post.author?.name ?? t('social:feed.unknownAuthor'),
+    photo: post.author?.avatar_url,
     role: '',
     verified: Boolean(post.author?.is_verified),
     when: post.created_at ? formatDate(post.created_at) : '',
@@ -102,6 +103,7 @@ export function toFeedComment(comment: Comment, t: Translate) {
   return {
     id: comment.id,
     author: comment.author?.name ?? t('social:feed.unknownAuthor'),
+    photo: comment.author?.avatar_url,
     text: comment.content,
     when: comment.created_at ? formatDate(comment.created_at) : '',
   };
@@ -156,11 +158,13 @@ export function ComposeContainer({ onDone }: ComposeContainerProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const author = useSession((state) => state.user?.name ?? '');
+  const photo = useSession((state) => state.user?.avatarUrl);
   const create = useCreatePost();
 
   return (
     <ComposeView
       author={author}
+      photo={photo}
       suggestedTags={SUGGESTED_TAGS}
       publishing={create.isPending}
       audiences={false}

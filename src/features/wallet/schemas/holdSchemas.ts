@@ -11,6 +11,8 @@ export const holdSchema = z.object({
   wallet_id: z.string().nullish(),
   amount: decimalSchema,
   reason: z.string().nullish(),
+  /** Demande garantie par ce gel ; absent d'un serveur ancien. */
+  request_id: z.string().nullish(),
   status: z.enum(HOLD_STATUSES).catch('held'),
   released_at: z.string().nullish(),
   related_payment: z.string().nullish(),

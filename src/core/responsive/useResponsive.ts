@@ -29,7 +29,7 @@ export interface Responsive {
 
 /** Mesures adaptatives de la fenêtre courante. Se recalcule à la rotation et au redimensionnement. */
 export function useResponsive(): Responsive {
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   return useMemo(() => {
     const sizeClass = sizeClassOf(width);
     const gutter = gutterFor(sizeClass);
@@ -43,8 +43,8 @@ export function useResponsive(): Responsive {
       wide: sizeClass === 'expanded' || sizeClass === 'large',
       gutter,
       maxContentWidth,
-      typeScale: typeScaleFor(sizeClass),
+      typeScale: typeScaleFor(width, fontScale),
       columns: (minTileWidth, gap = 12, cap) => columnsFor(usable, minTileWidth, gap, cap),
     };
-  }, [width, height]);
+  }, [width, height, fontScale]);
 }

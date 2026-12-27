@@ -17,7 +17,7 @@ import {
 import { formatAmount, formatDate } from '@/shared/format';
 
 import { useRequest } from '../hooks/useRequests';
-import { stageOf, STAGE_TONES } from '../model/requestStage';
+import { isOpenRequest, stageOf, STAGE_TONES } from '../model/requestStage';
 import type { ServiceRequest } from '../schemas/requestSchemas';
 
 export interface RequestDetailScreenProps {
@@ -32,6 +32,12 @@ export interface RequestDetailScreenProps {
   onOpenQuality?: (requestId: string, technicianId: string) => void;
   /** Ouverture d'un litige contre le technicien intervenu. */
   onOpenDispute?: (requestId: string, against: string) => void;
+  /** Suivi de l'intervention sur la carte. */
+  onTrack?: (requestId: string) => void;
+  /** Règlement d'une facture dont le montant n'est pas bloqué. */
+  onOpenInvoice?: (invoiceId: string) => void;
+  /** Annulation, tant que la demande est ouverte. */
+  onCancel?: (requestId: string) => void;
   onBack?: () => void;
 }
 
@@ -43,6 +49,9 @@ export function RequestDetailScreen({
   onOpenReport,
   onOpenQuality,
   onOpenDispute,
+  onTrack,
+  onOpenInvoice,
+  onCancel,
   onBack,
 }: RequestDetailScreenProps) {
   const { t } = useTranslation();
@@ -52,7 +61,20 @@ export function RequestDetailScreen({
   const renderRequest = (data: ServiceRequest) => {
     const stage = stageOf(data.status);
     const address = [data.address?.address, data.address?.city].filter(Boolean).join(', ');
-    const suggestedPrice = data.analysis?.suggested_price;
+    const { settlement } = data;
+    // Le tarif envoyé au technicien remplace l'estimation, que lui ne voit jamais.
+    const priceLabel = settlement
+      ? t(`requests:detail.settlement.${settlement.status}`, {
+          amount: formatAmount(settlement.amount),
+        })
+      : data.proposal_price != null
+        ? t('requests:detail.proposalPrice', { amount: formatAmount(data.proposal_price) })
+        : data.analysis?.suggested_price != null
+          ? t('requests:detail.suggestedPrice', {
+              amount: formatAmount(data.analysis.suggested_price),
+            })
+          : null;
+    const completed = data.status === 'completed';
     const facts = [
       data.category
         ? {
@@ -65,10 +87,13 @@ export function RequestDetailScreen({
         label: t('requests:detail.createdAt', { date: formatDate(data.created_at) }),
       },
       address ? { icon: 'pin' as const, label: t('requests:detail.address', { address }) } : null,
-      suggestedPrice != null
+      priceLabel ? { icon: 'wallet' as const, label: priceLabel } : null,
+      data.travel
         ? {
-            icon: 'wallet' as const,
-            label: t('requests:detail.suggestedPrice', { amount: formatAmount(suggestedPrice) }),
+            icon: 'pin' as const,
+            label: t(`requests:detail.travel.${data.travel.status}`, {
+              amount: formatAmount(data.travel.amount),
+            }),
           }
         : null,
     ].filter((fact): fact is { icon: 'list' | 'calendar' | 'pin' | 'wallet'; label: string } =>
@@ -93,6 +118,11 @@ export function RequestDetailScreen({
               <ListRow key={fact.label} icon={fact.icon} divider={index > 0} title={fact.label} />
             ))}
           </Card>
+          {priceLabel && !settlement ? (
+            <Text variant="caption" tone="muted">
+              {t('requests:detail.priceHint')}
+            </Text>
+          ) : null}
           {data.photos.length > 0 ? (
             <View>
               <SectionLabel label={t('requests:detail.photos')} icon="camera" />
@@ -112,6 +142,27 @@ export function RequestDetailScreen({
             <Banner
               tone="success"
               message={t('requests:detail.assigned', { name: data.counterpart.name })}
+            />
+          ) : null}
+          {onTrack && stage === 'assigned' ? (
+            <Button
+              label={t('requests:detail.track')}
+              icon="map"
+              size="lg"
+              full
+              onPress={() => onTrack(requestId)}
+            />
+          ) : null}
+          {completed && settlement?.status === 'paid' ? (
+            <Banner tone="success" message={t('requests:detail.paid')} />
+          ) : null}
+          {onOpenInvoice && settlement?.status === 'unpaid' ? (
+            <Button
+              label={t('requests:detail.payInvoice')}
+              icon="wallet"
+              size="lg"
+              full
+              onPress={() => onOpenInvoice(settlement.invoice_id)}
             />
           ) : null}
           {stage === 'toMatch' ? (
@@ -134,7 +185,10 @@ export function RequestDetailScreen({
               />
             </>
           ) : null}
-          {onOpenQuality && stage === 'closed' && data.counterpart ? (
+          {onOpenQuality &&
+          completed &&
+          data.counterpart &&
+          (settlement === undefined || settlement?.status === 'held') ? (
             <Button
               label={t('requests:detail.quality')}
               icon="shield"
@@ -152,13 +206,21 @@ export function RequestDetailScreen({
               onPress={() => onOpenReport(requestId)}
             />
           ) : null}
-          {onReview && stage === 'closed' ? (
+          {onReview && completed ? (
             <Button
               label={t('requests:detail.review')}
               icon="star"
               variant="soft"
               full
               onPress={() => onReview(requestId)}
+            />
+          ) : null}
+          {onCancel && isOpenRequest(data.status) ? (
+            <Button
+              label={t('requests:detail.cancel')}
+              variant="ghost"
+              full
+              onPress={() => onCancel(requestId)}
             />
           ) : null}
           {onOpenDispute && data.counterpart && (stage === 'closed' || stage === 'assigned') ? (

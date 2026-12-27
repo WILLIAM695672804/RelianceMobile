@@ -6,7 +6,6 @@ import { authTranslations } from '../i18n';
 
 import { LoginView, type LoginViewProps } from './LoginView';
 import { OnboardingView } from './OnboardingView';
-import { RoleSelectView } from './RoleSelectView';
 
 const translations = [authTranslations];
 
@@ -17,17 +16,17 @@ describe('OnboardingView', () => {
     await renderWithProviders(<OnboardingView onFinish={onFinish} onSkip={jest.fn()} />, {
       translations,
     });
-    expect(screen.getByText('Reliance · 01')).toBeOnTheScreen();
+    expect(screen.getByText('Étape 1 sur 3')).toBeOnTheScreen();
     expect(
       screen.getByRole('header', { name: 'Le bon technicien.\nEn un geste.' }),
     ).toBeOnTheScreen();
 
     await user.press(screen.getByRole('button', { name: 'Suivant' }));
-    expect(screen.getByText('Reliance · 02')).toBeOnTheScreen();
+    expect(screen.getByText('Étape 2 sur 3')).toBeOnTheScreen();
     expect(screen.getByText('Séquestre activé')).toBeOnTheScreen();
 
     await user.press(screen.getByRole('button', { name: 'Suivant' }));
-    expect(screen.getByText('Reliance · 03')).toBeOnTheScreen();
+    expect(screen.getByText('Étape 3 sur 3')).toBeOnTheScreen();
     expect(onFinish).not.toHaveBeenCalled();
 
     await user.press(screen.getByRole('button', { name: 'Commencer' }));
@@ -41,31 +40,11 @@ describe('OnboardingView', () => {
       translations,
     });
     await user.press(screen.getByRole('button', { name: 'Aller à la diapositive 3' }));
-    expect(screen.getByText('Reliance · 03')).toBeOnTheScreen();
+    expect(screen.getByText('Étape 3 sur 3')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Aller à la diapositive 3' })).toBeSelected();
 
     await user.press(screen.getByRole('button', { name: 'Passer' }));
     expect(onSkip).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('RoleSelectView', () => {
-  it('relaie le rôle choisi et l’accès à la connexion', async () => {
-    const user = userEvent.setup();
-    const onSelect = jest.fn();
-    const onSignIn = jest.fn();
-    await renderWithProviders(<RoleSelectView onSelect={onSelect} onSignIn={onSignIn} />, {
-      translations,
-    });
-    expect(screen.getByRole('header', { name: 'Bienvenue.' })).toBeOnTheScreen();
-
-    await user.press(screen.getByRole('button', { name: 'Je suis technicien' }));
-    expect(onSelect).toHaveBeenCalledWith('technicien');
-    await user.press(screen.getByRole('button', { name: 'Je suis une agence' }));
-    expect(onSelect).toHaveBeenLastCalledWith('agence');
-
-    await user.press(screen.getByRole('button', { name: 'Connexion' }));
-    expect(onSignIn).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -101,7 +80,21 @@ describe('LoginView', () => {
     expect(props.onSubmitCredentials).toHaveBeenCalledWith({
       email: 'client.capture@example.test',
       password: 'password123',
+      remember: true,
     });
+  });
+
+  it('transmet le renoncement à « Rester connecté »', async () => {
+    const user = userEvent.setup();
+    const { props } = await setup();
+    await user.type(screen.getByLabelText('Adresse électronique'), 'a@example.test');
+    await user.type(screen.getByLabelText('Mot de passe'), 'secret');
+    expect(screen.getByRole('checkbox', { name: 'Rester connecté' })).toBeChecked();
+    await user.press(screen.getByRole('checkbox', { name: 'Rester connecté' }));
+    await user.press(screen.getByRole('button', { name: 'Se connecter' }));
+    expect(props.onSubmitCredentials).toHaveBeenCalledWith(
+      expect.objectContaining({ remember: false }),
+    );
   });
 
   it('refuse une adresse invalide sans rien transmettre', async () => {

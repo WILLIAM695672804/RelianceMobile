@@ -25,15 +25,25 @@ export interface TrackingPhase {
 }
 
 export interface TrackingViewProps {
-  technician: { name: string; skill: string; color?: string };
+  technician: { name: string; skill: string; color?: string; photo?: string | null };
   reference: string;
   phases: readonly TrackingPhase[];
   /** Arrivée estimée ; absente une fois le technicien sur place. */
   eta: { minutes: number; detail: string } | null;
   /** Séquestre : montant gelé et part déjà engagée (0 à 1). */
   escrow: { amount: number; progress: number; spent: string; remaining: string } | null;
+  /** Prix tant qu'aucun montant n'est sous séquestre. */
+  price?: { title: string; hint?: string } | null;
+  /** Sort des frais de transport. */
+  travel?: string | null;
+  /** Annulation, tant que les travaux n'ont pas commencé. */
+  onCancel?: () => void;
+  /** Précision sous l'identité : distance ou position absente. */
+  note?: string | null;
   /** Dernière position connue du technicien. */
   technicianAt?: GeoPoint | null;
+  /** Itinéraire restant du technicien. */
+  route?: readonly GeoPoint[];
   /** Lieu de l'intervention. */
   destination?: GeoPoint | null;
   /** Prochaine étape proposée au client (« Voir le diagnostic »). */
@@ -75,6 +85,7 @@ export function TrackingView(props: TrackingViewProps) {
   return (
     <Screen
       testID="suivi-intervention"
+      bleedTop
       footer={
         props.primaryAction ? (
           <Button
@@ -87,7 +98,7 @@ export function TrackingView(props: TrackingViewProps) {
         ) : undefined
       }
     >
-      <View style={{ height: 280, marginTop: -insets.top }}>
+      <View style={{ height: 280 + insets.top }}>
         {/* La carte occupe tout le cadre ; le bouton retour se pose par-dessus. */}
         <View style={StyleSheet.absoluteFill}>
           <GeoMap
@@ -104,6 +115,7 @@ export function TrackingView(props: TrackingViewProps) {
                 : []
             }
             you={props.destination ?? null}
+            route={props.route}
             padding={{ top: 60 + insets.top, bottom: 50 }}
           />
         </View>
@@ -130,7 +142,12 @@ export function TrackingView(props: TrackingViewProps) {
             paddingBottom: 16,
           }}
         >
-          <Avatar name={technician.name} color={technician.color} size={52} />
+          <Avatar
+            name={technician.name}
+            uri={technician.photo}
+            color={technician.color}
+            size={52}
+          />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text
               variant="bodyStrong"
@@ -162,6 +179,7 @@ export function TrackingView(props: TrackingViewProps) {
               padding: 16,
               borderRadius: 16,
               backgroundColor: theme.colors.primary,
+              overflow: 'hidden',
               flexDirection: 'row',
               alignItems: 'center',
               gap: 14,
@@ -204,6 +222,14 @@ export function TrackingView(props: TrackingViewProps) {
           </View>
         ) : null}
 
+        {props.note ? (
+          <View style={{ paddingHorizontal: 24, paddingBottom: 16 }}>
+            <Text variant="label" tone="muted">
+              {props.note}
+            </Text>
+          </View>
+        ) : null}
+
         <Section title={t('missions:track.timeline')}>
           <View style={{ paddingHorizontal: 24 }}>
             {props.phases.map((phase, index) => {
@@ -228,14 +254,10 @@ export function TrackingView(props: TrackingViewProps) {
                           phase.state === 'done' ? theme.colors.primary : theme.colors.surface,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        boxShadow:
-                          phase.state === 'active'
-                            ? `0px 0px 0px 6px ${theme.colors.primary}33`
-                            : undefined,
                       }}
                     >
                       {phase.state === 'done' ? (
-                        <Icon name="check" size={14} strokeWidth={3} tone="onPrimary" />
+                        <Icon name="check" size={14} tone="onPrimary" />
                       ) : (
                         <Text
                           variant="caption"
@@ -279,6 +301,38 @@ export function TrackingView(props: TrackingViewProps) {
             })}
           </View>
         </Section>
+
+        {props.price ? (
+          <Section title={t('missions:track.price')}>
+            <View style={{ paddingHorizontal: 20 }}>
+              <Card padding={16}>
+                <Text variant="labelStrong">{props.price.title}</Text>
+                {props.price.hint ? (
+                  <Text variant="caption" tone="muted" style={{ marginTop: 6 }}>
+                    {props.price.hint}
+                  </Text>
+                ) : null}
+              </Card>
+            </View>
+          </Section>
+        ) : null}
+
+        {props.travel ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              gap: 10,
+              alignItems: 'center',
+              paddingHorizontal: 24,
+              paddingBottom: 16,
+            }}
+          >
+            <Icon name="pin" size={16} tone="primary" />
+            <Text variant="label" style={{ flex: 1 }}>
+              {props.travel}
+            </Text>
+          </View>
+        ) : null}
 
         {props.escrow ? (
           <Section title={t('missions:track.escrow')}>
@@ -328,6 +382,17 @@ export function TrackingView(props: TrackingViewProps) {
               </Card>
             </View>
           </Section>
+        ) : null}
+
+        {props.onCancel ? (
+          <View style={{ paddingHorizontal: 20, paddingTop: 12 }}>
+            <Button
+              label={t('missions:track.cancel')}
+              variant="ghost"
+              full
+              onPress={props.onCancel}
+            />
+          </View>
         ) : null}
       </View>
     </Screen>

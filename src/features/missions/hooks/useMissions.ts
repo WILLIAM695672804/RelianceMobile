@@ -43,19 +43,27 @@ export function useJobTracking(jobId: string | null) {
   });
 }
 
-export function useClientMission() {
+/** Relecture de secours, si le temps réel est coupé. */
+export const MISSION_REFRESH_MS = 30_000;
+const POSITION_REFRESH_MS = 15_000;
+
+/** Demande suivie par le client : celle désignée, à défaut la plus avancée. */
+export function useClientMission(requestId?: string) {
   const api = useApiClient();
   return useQuery({
-    queryKey: missionsKeys.clientMission(),
-    queryFn: () => fetchClientMission(api),
+    queryKey: missionsKeys.clientMission(requestId),
+    queryFn: () => fetchClientMission(api, requestId),
+    refetchInterval: MISSION_REFRESH_MS,
   });
 }
 
-export function useTechnicianPosition() {
+/** Position du technicien, relue tant qu'il est en déplacement (`moving`). */
+export function useTechnicianPosition(requestId?: string, moving = false) {
   const api = useApiClient();
   return useQuery({
-    queryKey: missionsKeys.technicianPosition(),
-    queryFn: () => fetchTechnicianPosition(api),
+    queryKey: missionsKeys.technicianPosition(requestId),
+    queryFn: () => fetchTechnicianPosition(api, requestId),
+    refetchInterval: moving ? POSITION_REFRESH_MS : false,
   });
 }
 
@@ -117,9 +125,13 @@ export function useJobSync(jobId: string | null) {
     void queryClient.invalidateQueries({ queryKey });
   };
 
-  useChannelEvent(jobChannel, 'JobStatusChanged', () => invalidate(missionsKeys.all));
+  // La mission affichée au technicien relève de `matching`.
+  useChannelEvent(jobChannel, 'JobStatusChanged', () => {
+    invalidate(missionsKeys.all);
+    invalidate(matchingKeys.all);
+  });
   useChannelEvent(jobChannel, 'PhasesUpdated', () => invalidate(missionsKeys.all));
   useChannelEvent(trackingChannel, 'TechnicianPositionUpdated', () =>
-    invalidate(missionsKeys.technicianPosition()),
+    invalidate(missionsKeys.positions()),
   );
 }

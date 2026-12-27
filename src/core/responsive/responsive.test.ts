@@ -33,7 +33,7 @@ describe('sizeClassOf', () => {
 
 describe('gutterFor', () => {
   it('élargit la gouttière avec la classe de taille', () => {
-    expect(gutterFor('compact')).toBe(16);
+    expect(gutterFor('compact')).toBe(20);
     expect(gutterFor('medium')).toBe(20);
     expect(gutterFor('expanded')).toBe(24);
     expect(gutterFor('large')).toBe(32);
@@ -66,10 +66,21 @@ describe('maxContentWidthFor', () => {
 });
 
 describe('typeScaleFor', () => {
-  it('réduit sur les petits écrans et agrandit sur les grands', () => {
-    expect(typeScaleFor('compact')).toBeLessThan(1);
-    expect(typeScaleFor('medium')).toBe(1);
-    expect(typeScaleFor('expanded')).toBeGreaterThan(1);
-    expect(typeScaleFor('large')).toBeGreaterThan(typeScaleFor('expanded'));
+  it('suit la largeur de l’écran sous celle des maquettes, jusqu’à un plancher', () => {
+    expect(typeScaleFor(390)).toBe(1);
+    expect(typeScaleFor(412)).toBe(1);
+    expect(typeScaleFor(351)).toBeCloseTo(0.9);
+    expect(typeScaleFor(280)).toBe(0.84);
+  });
+
+  it('absorbe un léger agrandissement du système sur écran étroit et honore le surplus', () => {
+    expect(typeScaleFor(351, 1.15) * 1.15).toBeCloseTo(0.9);
+    expect(typeScaleFor(351, 1.3) * 1.3).toBeGreaterThan(1);
+    expect(typeScaleFor(412, 1.15)).toBe(1);
+  });
+
+  it('agrandit le texte des tablettes', () => {
+    expect(typeScaleFor(700)).toBeGreaterThan(1);
+    expect(typeScaleFor(1000)).toBeGreaterThan(typeScaleFor(700));
   });
 });

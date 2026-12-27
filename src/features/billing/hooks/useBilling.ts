@@ -7,11 +7,13 @@ import { requestsKeys } from '@/features/requests';
 
 import {
   acceptQuote,
+  answerCounter,
   createQuote,
   fetchInvoice,
   fetchInvoices,
   fetchQuote,
   fetchRequestQuotes,
+  negotiateQuote,
   payInvoice,
   rejectQuote,
   sendQuote,
@@ -93,6 +95,32 @@ export function useRejectQuote() {
   const invalidate = useBillingInvalidation();
   return useMutation({
     mutationFn: (quoteId: string) => rejectQuote(api, quoteId),
+    onSuccess: invalidate,
+  });
+}
+
+export function useNegotiateQuote() {
+  const api = useApiClient();
+  const invalidate = useBillingInvalidation();
+  return useMutation({
+    mutationFn: ({
+      quoteId,
+      ...payload
+    }: {
+      quoteId: string;
+      amount: number;
+      message: string | null;
+    }) => negotiateQuote(api, quoteId, payload),
+    onSuccess: invalidate,
+  });
+}
+
+export function useAnswerCounter() {
+  const api = useApiClient();
+  const invalidate = useBillingInvalidation();
+  return useMutation({
+    mutationFn: ({ quoteId, accept }: { quoteId: string; accept: boolean }) =>
+      answerCounter(api, quoteId, accept),
     onSuccess: invalidate,
   });
 }

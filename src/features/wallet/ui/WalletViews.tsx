@@ -3,18 +3,18 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { MAX_FONT_SCALE } from '@/core/responsive';
-import { useTheme } from '@/core/theme';
-import { formatAmount } from '@/shared/format';
+import { BRAND_INK, useTheme } from '@/core/theme';
+import { formatAmount, formatNumber } from '@/shared/format';
 import {
   Avatar,
   Banner,
+  BrandLoader,
   Button,
   Card,
-  ChoiceChip,
-  DetailHeader,
   Field,
   Icon,
   Pill,
+  RadioMark,
   Screen,
   Section,
   Text,
@@ -51,7 +51,7 @@ const BRAND: Record<PaymentMethod, { short: string; background: string; color: s
   momo: { short: 'MTN', background: '#FFCC00', color: '#000000' },
   om: { short: 'OM', background: '#FF6600', color: '#ffffff' },
   card: { short: 'VISA', background: '#1A1F71', color: '#ffffff' },
-  bank_transfer: { short: 'BQ', background: '#2b2a36', color: '#ffffff' },
+  bank_transfer: { short: 'BQ', background: BRAND_INK, color: '#ffffff' },
 };
 
 function SourceMark({ method }: { method: PaymentMethod }) {
@@ -126,7 +126,7 @@ export function WalletView(props: WalletViewProps) {
       />
       <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16 }}>
         <View
-          style={{ borderRadius: 24, padding: 22, overflow: 'hidden', backgroundColor: '#2b2a36' }}
+          style={{ borderRadius: 24, padding: 22, overflow: 'hidden', backgroundColor: BRAND_INK }}
         >
           <View
             style={{
@@ -173,8 +173,8 @@ export function WalletView(props: WalletViewProps) {
                 gap: 6,
               }}
             >
-              <Icon name="plus" size={16} color="#2b2a36" />
-              <Text variant="labelStrong" style={{ color: '#2b2a36' }}>
+              <Icon name="plus" size={16} color={BRAND_INK} />
+              <Text variant="labelStrong" style={{ color: BRAND_INK }}>
                 {t('wallet:home.topUp')}
               </Text>
             </Pressable>
@@ -192,7 +192,7 @@ export function WalletView(props: WalletViewProps) {
                 gap: 6,
               }}
             >
-              <Icon name="send" size={16} color="#ffffff" />
+              <Icon name="send" size={16} color="#ffffff" accent />
               <Text variant="labelStrong" style={{ color: '#ffffff' }}>
                 {t('wallet:home.withdraw')}
               </Text>
@@ -228,7 +228,7 @@ export function WalletView(props: WalletViewProps) {
                     </Text>
                   </View>
                   <Text variant="bodyStrong" style={{ fontFamily: theme.fontFamily.display }}>
-                    {formatAmount(hold.amount)}
+                    {formatNumber(hold.amount)}
                   </Text>
                 </View>
                 <View
@@ -314,8 +314,7 @@ export function WalletView(props: WalletViewProps) {
                       <Icon
                         name={credit ? 'arrowUp' : 'arrowR'}
                         size={14}
-                        strokeWidth={2.5}
-                        tone={credit ? 'success' : 'danger'}
+                        tone={credit ? 'success' : 'primary'}
                       />
                     </View>
                     <View style={{ flex: 1 }}>
@@ -390,6 +389,7 @@ export function MoneyFlowView(props: MoneyFlowViewProps) {
           })}
           size="lg"
           full
+          variant={withdraw ? 'dark' : 'primary'}
           disabled={!valid}
           loading={props.submitting}
           onPress={() => method && props.onSubmit({ amount, method, phone: phone.trim() })}
@@ -400,18 +400,53 @@ export function MoneyFlowView(props: MoneyFlowViewProps) {
       <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 16 }}>
         {props.formError ? <Banner tone="danger" message={props.formError} /> : null}
         {withdraw ? (
-          <Card padding={16}>
-            <Text variant="caption" tone="muted">
+          <View
+            style={{
+              borderRadius: 20,
+              padding: 16,
+              overflow: 'hidden',
+              backgroundColor: BRAND_INK,
+            }}
+          >
+            <View
+              style={{
+                position: 'absolute',
+                top: -30,
+                right: -30,
+                width: 150,
+                height: 150,
+                borderRadius: 75,
+                backgroundColor: theme.colors.primary,
+                opacity: 0.4,
+              }}
+            />
+            <Text variant="eyebrow" style={{ color: '#ffffff', opacity: 0.7, letterSpacing: 1 }}>
               {t('wallet:home.available')}
             </Text>
-            <Text variant="title">{formatAmount(props.balance)}</Text>
-          </Card>
+            <Text variant="display" style={{ color: '#ffffff', fontSize: 28, lineHeight: 36 }}>
+              {formatNumber(props.balance)}
+              <Text
+                variant="labelStrong"
+                style={{ color: 'rgba(255, 255, 255, 0.7)', letterSpacing: 0 }}
+              >
+                {'\u00a0FCFA'}
+              </Text>
+            </Text>
+          </View>
         ) : null}
-        <Card padding={16}>
-          <Text variant="caption" tone="muted" style={{ marginBottom: 6 }}>
+        <View style={{ alignItems: 'center', paddingVertical: 8 }}>
+          <Text variant="eyebrow" tone="muted" style={{ letterSpacing: 1 }}>
             {t(`wallet:flow.${key}.amount`)}
           </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'baseline',
+              justifyContent: 'center',
+              gap: 8,
+              marginTop: 8,
+            }}
+          >
             <TextInput
               accessibilityLabel={t(`wallet:flow.${key}.amount`)}
               value={raw}
@@ -419,14 +454,16 @@ export function MoneyFlowView(props: MoneyFlowViewProps) {
               keyboardType="number-pad"
               maxFontSizeMultiplier={MAX_FONT_SCALE}
               style={{
-                flex: 1,
+                minWidth: 60,
+                maxWidth: 240,
                 padding: 0,
+                textAlign: 'right',
                 fontFamily: theme.fontFamily.display,
-                fontSize: 36,
+                fontSize: 48,
                 color: over ? theme.colors.danger : theme.colors.text,
               }}
             />
-            <Text variant="bodyStrong" tone="muted">
+            <Text variant="section" tone="muted">
               FCFA
             </Text>
           </View>
@@ -437,24 +474,25 @@ export function MoneyFlowView(props: MoneyFlowViewProps) {
                 : t('wallet:flow.withdraw.availableHint', { amount: formatAmount(props.balance) })}
             </Text>
           ) : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
-            {props.presets.map((preset) => (
-              <ChoiceChip
-                key={preset}
-                label={formatAmount(preset)}
-                selected={amount === preset}
-                onPress={() => setRaw(String(preset))}
-              />
-            ))}
-            {withdraw ? (
-              <ChoiceChip
-                label={t('wallet:flow.withdraw.all')}
-                selected={amount === props.balance}
-                onPress={() => setRaw(String(props.balance))}
-              />
-            ) : null}
-          </View>
-        </Card>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {props.presets.map((preset) => (
+            <PresetTile
+              key={preset}
+              label={formatNumber(preset)}
+              accessibilityLabel={formatAmount(preset)}
+              selected={amount === preset}
+              onPress={() => setRaw(String(preset))}
+            />
+          ))}
+          {withdraw ? (
+            <PresetTile
+              label={t('wallet:flow.withdraw.all')}
+              selected={amount === props.balance}
+              onPress={() => setRaw(String(props.balance))}
+            />
+          ) : null}
+        </View>
 
         <View>
           <Text variant="eyebrow" tone="muted" style={{ letterSpacing: 1, marginBottom: 8 }}>
@@ -475,10 +513,10 @@ export function MoneyFlowView(props: MoneyFlowViewProps) {
                     alignItems: 'center',
                     gap: 12,
                     padding: 14,
-                    borderRadius: 14,
+                    borderRadius: 20,
                     borderWidth: 1.5,
                     borderColor: selected ? theme.colors.primary : theme.colors.border,
-                    backgroundColor: theme.colors.surface,
+                    backgroundColor: selected ? `${theme.colors.primary}0A` : theme.colors.surface,
                   }}
                 >
                   <SourceMark method={source.method} />
@@ -488,9 +526,7 @@ export function MoneyFlowView(props: MoneyFlowViewProps) {
                       {source.detail}
                     </Text>
                   </View>
-                  {selected ? (
-                    <Icon name="check" size={18} strokeWidth={2.5} tone="primary" />
-                  ) : null}
+                  <RadioMark selected={selected} />
                 </Pressable>
               );
             })}
@@ -507,7 +543,7 @@ export function MoneyFlowView(props: MoneyFlowViewProps) {
           />
         ) : null}
 
-        <Card padding={0}>
+        <Card padding={0} style={{ overflow: 'hidden' }}>
           <SummaryRow label={t(`wallet:flow.${key}.amountLine`)} value={formatAmount(amount)} />
           <SummaryRow label={t(`wallet:flow.${key}.fee`)} value={formatAmount(fee)} />
           <View
@@ -520,13 +556,59 @@ export function MoneyFlowView(props: MoneyFlowViewProps) {
             }}
           >
             <Text variant="labelStrong">{t(`wallet:flow.${key}.total`)}</Text>
-            <Text variant="section" style={{ fontFamily: theme.fontFamily.display }}>
+            <Text
+              variant="section"
+              tone={withdraw ? 'success' : 'primary'}
+              style={{ fontFamily: theme.fontFamily.display }}
+            >
               {formatAmount(withdraw ? Math.max(amount - fee, 0) : amount + fee)}
             </Text>
           </View>
         </Card>
       </View>
     </Screen>
+  );
+}
+
+function PresetTile({
+  label,
+  accessibilityLabel = label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  accessibilityLabel?: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={{
+        // Trois par rangée ; la dernière ne s'étire pas.
+        width: '31.5%',
+        minHeight: 48,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 4,
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: selected ? theme.colors.text : theme.colors.border,
+        backgroundColor: selected ? theme.colors.text : theme.colors.surface,
+      }}
+    >
+      <Text
+        variant="labelStrong"
+        numberOfLines={1}
+        style={{ color: selected ? theme.colors.background : theme.colors.text }}
+      >
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -597,13 +679,14 @@ export function OtpView({
 
   return (
     <Screen testID="code-sms">
-      <DetailHeader title={t('wallet:otp.title')} onBack={onBack} />
-      <View style={{ paddingHorizontal: 24, paddingTop: 32, gap: 14, alignItems: 'center' }}>
+      <TopBar title={t('wallet:otp.title')} align="center" onBack={onBack} />
+      <View style={{ paddingHorizontal: 24, paddingTop: 32, gap: 10, alignItems: 'flex-start' }}>
         <View
           style={{
-            width: 72,
-            height: 72,
-            borderRadius: 24,
+            width: 64,
+            height: 64,
+            borderRadius: 18,
+            marginBottom: 10,
             backgroundColor: theme.tint.primary,
             alignItems: 'center',
             justifyContent: 'center',
@@ -611,43 +694,58 @@ export function OtpView({
         >
           <Icon name="phone" size={32} tone="primary" />
         </View>
-        <Text variant="title" accessibilityRole="header" align="center">
+        <Text variant="headline" accessibilityRole="header" style={{ fontSize: 28 }}>
           {t('wallet:otp.heading')}
         </Text>
-        <Text variant="label" tone="muted" align="center">
-          {t('wallet:otp.sentTo', { destination })}
+        <Text variant="body" tone="muted">
+          {t('wallet:otp.sentTo', { destination: destination.replace(/ /g, '\u00a0') })}
         </Text>
-        <Pressable
-          accessibilityRole="none"
-          onPress={() => input.current?.focus()}
-          style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}
-        >
-          {Array.from({ length }, (_, index) => {
-            const filled = index < code.length;
-            const focused = index === code.length;
-            return (
-              <View
-                key={index}
-                style={{
-                  width: 46,
-                  height: 56,
-                  borderRadius: 12,
-                  borderWidth: focused ? 2 : 1,
-                  borderColor: error
-                    ? theme.colors.danger
-                    : focused
-                      ? theme.colors.primary
-                      : theme.colors.border,
-                  backgroundColor: theme.colors.surface,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Text variant="title">{filled ? code[index]! : ''}</Text>
-              </View>
-            );
-          })}
-        </Pressable>
+        {verifying ? (
+          <View
+            style={{ alignSelf: 'stretch', alignItems: 'center', gap: 12, paddingVertical: 24 }}
+          >
+            <BrandLoader label={t('wallet:otp.verifying')} />
+            <Text variant="bodyStrong">{t('wallet:otp.verifying')}</Text>
+          </View>
+        ) : (
+          <Pressable
+            accessibilityRole="none"
+            onPress={() => input.current?.focus()}
+            style={{
+              alignSelf: 'stretch',
+              flexDirection: 'row',
+              gap: 8,
+              marginTop: 20,
+              marginBottom: 14,
+            }}
+          >
+            {Array.from({ length }, (_, index) => {
+              const filled = index < code.length;
+              const focused = index === code.length;
+              return (
+                <View
+                  key={index}
+                  style={{
+                    flex: 1,
+                    height: 56,
+                    borderRadius: 14,
+                    borderWidth: focused ? 2 : 1,
+                    borderColor: error
+                      ? theme.colors.danger
+                      : focused
+                        ? theme.colors.primary
+                        : theme.colors.border,
+                    backgroundColor: theme.colors.surface,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text variant="title">{filled ? code[index]! : ''}</Text>
+                </View>
+              );
+            })}
+          </Pressable>
+        )}
         <TextInput
           ref={input}
           accessibilityLabel={t('wallet:otp.label')}
@@ -665,11 +763,7 @@ export function OtpView({
             {error}
           </Text>
         ) : null}
-        {verifying ? (
-          <Text variant="caption" tone="muted">
-            {t('wallet:otp.verifying')}
-          </Text>
-        ) : seconds > 0 ? (
+        {verifying ? null : seconds > 0 ? (
           <Text variant="caption" tone="muted">
             {t('wallet:otp.resendIn', { seconds })}
           </Text>
@@ -687,6 +781,9 @@ export function OtpView({
             </Text>
           </Pressable>
         )}
+        <View style={{ alignSelf: 'stretch', marginTop: 24 }}>
+          <Banner tone="success" icon="shield" message={t('wallet:otp.warning')} />
+        </View>
       </View>
     </Screen>
   );
@@ -722,7 +819,7 @@ export function TransactionView({
 
   return (
     <Screen testID="transaction">
-      <DetailHeader title={t('wallet:movement.title')} onBack={onBack} />
+      <TopBar title={t('wallet:movement.title')} align="center" onBack={onBack} />
       <View style={{ alignItems: 'center', paddingTop: 24, paddingBottom: 20, gap: 8 }}>
         <View
           style={{
@@ -737,16 +834,29 @@ export function TransactionView({
           <Icon
             name={credit ? 'arrowUp' : 'arrowR'}
             size={24}
-            strokeWidth={2.5}
-            tone={credit ? 'success' : 'danger'}
+            tone={credit ? 'success' : 'primary'}
           />
         </View>
         <Text variant="label" tone="muted">
           {transaction.type}
         </Text>
-        <Text variant="display" tone={credit ? 'success' : 'default'} accessibilityRole="header">
-          {`${signed(transaction.amount)} FCFA`}
-        </Text>
+        <View
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={`${signed(transaction.amount)} FCFA`}
+          style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}
+        >
+          <Text
+            variant="display"
+            tone={credit ? 'success' : 'default'}
+            style={{ fontSize: 40, lineHeight: 48 }}
+          >
+            {signed(transaction.amount)}
+          </Text>
+          <Text variant="section" tone="muted">
+            FCFA
+          </Text>
+        </View>
         <Pill label={transaction.status} tone="success" size="sm" icon="check" />
       </View>
       <View style={{ paddingHorizontal: 20, gap: 14 }}>

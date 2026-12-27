@@ -40,14 +40,16 @@ describe('hooks requests', () => {
     const { result } = await renderHook(() => useCreateRequest(), { wrapper });
     await act(async () => {
       await result.current.mutateAsync({
-        title: 'Panne de courant',
-        description: 'Plus de courant dans la cuisine depuis ce matin.',
-        categorySlug: 'depannage-electrique',
-        latitude: 3.848,
-        longitude: 11.5021,
-        addressLabel: null,
-        city: null,
-        photos: [],
+        payload: {
+          title: 'Panne de courant',
+          description: 'Plus de courant dans la cuisine depuis ce matin.',
+          categorySlug: 'depannage-electrique',
+          latitude: 3.848,
+          longitude: 11.5021,
+          addressLabel: null,
+          city: null,
+          photos: [],
+        },
       });
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));

@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import Svg, { Defs, Ellipse, LinearGradient, Path, Pattern, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, Path, Pattern, Rect } from 'react-native-svg';
 
 import { useTheme } from '@/core/theme';
 
@@ -45,15 +45,11 @@ export function IllustratedMap({
     <View testID={testID} style={StyleSheet.absoluteFill} pointerEvents="none">
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
         <Defs>
-          <LinearGradient id="fond" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={dark ? '#1F1E1A' : '#DDD7C5'} />
-            <Stop offset="1" stopColor={dark ? '#16140F' : '#C9C0A6'} />
-          </LinearGradient>
           <Pattern id="grille" patternUnits="userSpaceOnUse" width={cell} height={cell}>
             <Path d={`M ${cell} 0 L 0 0 0 ${cell}`} stroke={grid} strokeWidth={1} fill="none" />
           </Pattern>
         </Defs>
-        <Rect width="100%" height="100%" fill="url(#fond)" />
+        <Rect width="100%" height="100%" fill={dark ? '#1b1914' : '#d3ccb6'} />
         <Rect width="100%" height="100%" fill="url(#grille)" opacity={0.45} />
       </Svg>
       <Svg

@@ -43,12 +43,17 @@ it('pendingQuote retient le plus récent des devis envoyés', () => {
   expect(pendingQuote(parsed.map((quote) => ({ ...quote, status: 'accepted' })))).toBeNull();
 });
 
-async function setup() {
+async function setup(list: unknown = quotes) {
   const api = axios.create({ baseURL: 'http://api.test/api/v1' });
   const mock = new MockAdapter(api);
-  mock.onGet(`/requests/${REQUEST_ID}/quotes`).reply(200, quotes);
+  mock.onGet(`/requests/${REQUEST_ID}/quotes`).reply(200, list);
   mock.onGet(`/requests/${REQUEST_ID}`).reply(200, requestDetail);
-  const props = { onBack: jest.fn(), onAccepted: jest.fn() };
+  const props = {
+    onBack: jest.fn(),
+    onAccepted: jest.fn(),
+    onTopUp: jest.fn(),
+    onCancelMission: jest.fn(),
+  };
   await renderWithProviders(<ClientQuoteContainer requestId={REQUEST_ID} {...props} />, {
     api,
     translations: [billingTranslations],
@@ -66,7 +71,7 @@ describe('ClientQuoteContainer', () => {
         name: 'J’accepte les conditions et la signature électronique.',
       }),
     );
-    await user.press(screen.getByRole('button', { name: 'Signer et bloquer le séquestre' }));
+    await user.press(screen.getByRole('button', { name: 'Signer et bloquer' }));
 
     await waitFor(() => expect(props.onAccepted).toHaveBeenCalled());
   });
@@ -80,18 +85,67 @@ describe('ClientQuoteContainer', () => {
         name: 'J’accepte les conditions et la signature électronique.',
       }),
     );
-    await user.press(screen.getByRole('button', { name: 'Signer et bloquer le séquestre' }));
+    await user.press(screen.getByRole('button', { name: 'Signer et bloquer' }));
 
     expect(await screen.findByText(quoteAcceptError.message)).toBeOnTheScreen();
     expect(props.onAccepted).not.toHaveBeenCalled();
   });
 
-  it('refuse le devis puis revient en arrière', async () => {
+  it('propose la recharge lorsque le solde ne couvre pas le devis', async () => {
+    const { mock, props, user } = await setup();
+    const message = 'Solde insuffisant : rechargez votre portefeuille.';
+    mock.onPost(`/quotes/${LATEST.id}/accept`).reply(402, { message });
+
+    await user.press(
+      await screen.findByRole('checkbox', {
+        name: 'J’accepte les conditions et la signature électronique.',
+      }),
+    );
+    await user.press(screen.getByRole('button', { name: 'Signer et bloquer' }));
+
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Recharger' }));
+    expect(props.onTopUp).toHaveBeenCalled();
+    expect(props.onAccepted).not.toHaveBeenCalled();
+  });
+
+  it('refuse le devis puis propose d’attendre un autre devis ou d’annuler', async () => {
     const { mock, props, user } = await setup();
     mock.onPost(`/quotes/${LATEST.id}/reject`).reply(200, { message: 'ok', data: LATEST });
+    await screen.findByRole('button', { name: 'Refuser' });
+    mock
+      .onGet(`/requests/${REQUEST_ID}/quotes`)
+      .reply(200, { data: [{ ...quotes.data[0], status: 'rejected' }] });
 
-    await user.press(await screen.findByRole('button', { name: 'Refuser' }));
+    await user.press(screen.getByRole('button', { name: 'Refuser' }));
 
-    await waitFor(() => expect(props.onBack).toHaveBeenCalled());
+    expect((await screen.findAllByText('Devis refusé')).length).toBeGreaterThan(0);
+    await user.press(screen.getByRole('button', { name: 'Annuler la mission' }));
+    expect(props.onCancelMission).toHaveBeenCalled();
+  });
+
+  it('négocie : montant inférieur exigé, puis attente du technicien', async () => {
+    const { mock, user } = await setup();
+    const countered = { ...quotes.data[0], status: 'countered', counter_amount: '20000.00' };
+    mock.onPost(`/quotes/${LATEST.id}/negotiate`).reply(200, { data: countered });
+
+    await user.press(await screen.findByRole('button', { name: 'Négocier le prix' }));
+    await user.type(screen.getByLabelText('Montant proposé (FCFA)'), '25000');
+    await user.press(screen.getByRole('button', { name: 'Envoyer ma proposition' }));
+    expect(
+      await screen.findByText('Proposez un montant inférieur à celui du devis.'),
+    ).toBeOnTheScreen();
+    expect(mock.history.post).toHaveLength(0);
+
+    mock.onGet(`/requests/${REQUEST_ID}/quotes`).reply(200, { data: [countered] });
+    await user.clear(screen.getByLabelText('Montant proposé (FCFA)'));
+    await user.type(screen.getByLabelText('Montant proposé (FCFA)'), '20000');
+    await user.press(screen.getByRole('button', { name: 'Envoyer ma proposition' }));
+
+    expect(await screen.findByText('Négociation en cours')).toBeOnTheScreen();
+    expect(JSON.parse(mock.history.post[0]!.data as string)).toEqual({
+      amount: 20000,
+      message: null,
+    });
   });
 });

@@ -13,6 +13,10 @@ const fr = {
     autoMatch: 'Rapprochement auto',
     diagnosticRate: 'Tarif diag.',
     viewProfile: 'Voir le profil',
+    expandList: 'Voir toute la liste',
+    collapseList: 'Réduire la liste',
+    minimize: 'Réduire le panneau',
+    restore: 'Afficher le panneau',
   },
   profile: {
     back: 'Retour',
@@ -102,6 +106,10 @@ const en: typeof fr = {
     autoMatch: 'Auto match',
     diagnosticRate: 'Diag. rate',
     viewProfile: 'View profile',
+    expandList: 'Show the full list',
+    collapseList: 'Collapse the list',
+    minimize: 'Minimise the panel',
+    restore: 'Show the panel',
   },
   profile: {
     back: 'Back',

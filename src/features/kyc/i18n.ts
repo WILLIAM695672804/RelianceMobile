@@ -6,6 +6,7 @@ const fr = {
     captureStep: 'Étape {{step}} / {{count}} · {{shot}}',
     startTitle: 'Vérifions votre identité',
     startHint: 'Choisissez un document officiel en cours de validité.',
+    chooseDocument: 'Choisissez un document',
     recommended: 'Recommandé',
     privacy: 'Vos documents sont chiffrés et servent uniquement à la vérification.',
     documents: {
@@ -27,7 +28,13 @@ const fr = {
       casier: 'Cadrez votre extrait de casier judiciaire',
       cert: 'Cadrez votre certificat professionnel',
     },
-    captured: { document: 'Document capturé', selfie: 'Visage détecté' },
+    fromLibrary: 'Galerie',
+    fromFile: 'Fichier',
+    refused: {
+      tooLarge: 'Ce fichier dépasse 5 Mo. Choisissez-en un plus léger.',
+      unsupported: 'Format non accepté : choisissez une image JPEG ou PNG, ou un PDF.',
+    },
+    captured: { document: 'Document prêt', selfie: 'Selfie prêt' },
     documentTip: 'Tenez votre téléphone bien droit, sans reflets.',
     selfieTip: 'Regardez l’objectif, dans un endroit bien éclairé.',
     takePhoto: 'Prendre la photo',
@@ -64,7 +71,7 @@ const fr = {
   fromCamera: 'Photographier',
   fromLibrary: 'Choisir une image',
   uploaded: 'Justificatif envoyé.',
-  permissionDenied: 'Autorisation refusée : activez-la dans les réglages de l’appareil.',
+  permissionDenied: 'Autorisation refusée. Touchez ici pour l’activer dans les réglages.',
 };
 
 const en: typeof fr = {
@@ -73,6 +80,7 @@ const en: typeof fr = {
     captureStep: 'Step {{step}} / {{count}} · {{shot}}',
     startTitle: 'Let’s verify your identity',
     startHint: 'Choose a valid official document.',
+    chooseDocument: 'Choose a document',
     recommended: 'Recommended',
     privacy: 'Your documents are encrypted and used only for verification.',
     documents: {
@@ -94,7 +102,13 @@ const en: typeof fr = {
       casier: 'Frame your criminal record extract',
       cert: 'Frame your professional certificate',
     },
-    captured: { document: 'Document captured', selfie: 'Face detected' },
+    fromLibrary: 'Gallery',
+    fromFile: 'File',
+    refused: {
+      tooLarge: 'This file exceeds 5 MB. Choose a lighter one.',
+      unsupported: 'Unsupported format: choose a JPEG or PNG image, or a PDF.',
+    },
+    captured: { document: 'Document ready', selfie: 'Selfie ready' },
     documentTip: 'Hold your phone straight, without glare.',
     selfieTip: 'Look at the lens, in a well-lit place.',
     takePhoto: 'Take the photo',
@@ -131,7 +145,7 @@ const en: typeof fr = {
   fromCamera: 'Take a photo',
   fromLibrary: 'Choose an image',
   uploaded: 'Document sent.',
-  permissionDenied: 'Permission denied: enable it in the device settings.',
+  permissionDenied: 'Permission denied. Tap here to enable it in the settings.',
 };
 
 /** Ressources du namespace `kyc`. */

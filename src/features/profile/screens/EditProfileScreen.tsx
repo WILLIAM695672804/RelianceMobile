@@ -45,6 +45,7 @@ function EditProfileForm({
 }) {
   const { t } = useTranslation();
   const avatarUrl = useSession((state) => state.user?.avatarUrl ?? null);
+  const agency = useSession((state) => state.user?.role === 'agence');
   const updateProfile = useUpdateProfile();
   const uploadAvatar = useUploadAvatar();
   const [formError, setFormError] = useState<string | null>(null);
@@ -54,6 +55,8 @@ function EditProfileForm({
     name: account.name,
     email: account.email,
     phone: account.phone ?? '',
+    agency_name: account.meta?.agency_name ?? '',
+    address: account.meta?.address ?? '',
   };
   const form = useForm({ resolver: zodResolver(profileFormSchema), defaultValues: initial });
 
@@ -162,6 +165,22 @@ function EditProfileForm({
           keyboardType="phone-pad"
           autoComplete="tel"
         />
+        {agency ? (
+          <>
+            <FormField
+              control={form.control}
+              name="agency_name"
+              label={t('profile:edit.agencyName')}
+              icon="grid"
+            />
+            <FormField
+              control={form.control}
+              name="address"
+              label={t('profile:edit.address')}
+              icon="pin"
+            />
+          </>
+        ) : null}
       </View>
     </Screen>
   );

@@ -47,13 +47,15 @@ export interface RadarContainerProps {
   onBack: () => void;
   /** Proposition acceptée : ouverture de la mission. */
   onAccepted: () => void;
+  /** Détail d'une proposition. */
+  onOpen?: (proposalId: string) => void;
 }
 
 /**
  * Radar en direct : propositions en attente, actualisées par le canal `proposals.{id}`
  * (`ProposalCreated`), sur la carte de la zone d'intervention.
  */
-export function RadarContainer({ onBack, onAccepted }: RadarContainerProps) {
+export function RadarContainer({ onBack, onAccepted, onOpen }: RadarContainerProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const now = useNow(CLOCK_INTERVAL_MS);
@@ -101,6 +103,7 @@ export function RadarContainer({ onBack, onAccepted }: RadarContainerProps) {
           respondingId={respondingId}
           onAccept={(proposal) => void decide(proposal.id, 'accept')}
           onRefuse={(proposal) => void decide(proposal.id, 'refuse')}
+          onOpen={onOpen ? (proposal) => onOpen(proposal.id) : undefined}
           onBack={onBack}
         />
       )}

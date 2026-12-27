@@ -118,6 +118,21 @@ describe('QualityContainer', () => {
     expect(props.onRate).toHaveBeenCalledWith(REQUEST_ID);
   });
 
+  it('affiche la clôture si le paiement a déjà été versé', async () => {
+    const { api, mock } = setupApi();
+    mock.onGet(`/requests/${REQUEST_ID}`).reply(200, {
+      ...request,
+      data: { ...request.data, settlement: { status: 'paid', amount: 25000, invoice_id: 'f1' } },
+    });
+    await renderWithProviders(
+      <QualityContainer requestId={REQUEST_ID} technicianId={TECHNICIAN_ID} {...handlers()} />,
+      { api, translations },
+    );
+
+    expect(await screen.findByRole('button', { name: 'Noter le technicien' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Valider et libérer' })).toBeNull();
+  });
+
   it('ouvre un litige contre le technicien', async () => {
     const { api } = setupApi();
     const props = handlers();

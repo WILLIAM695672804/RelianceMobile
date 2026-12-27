@@ -1,5 +1,5 @@
 import * as Location from 'expo-location';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 export interface Coordinates {
   latitude: number;
@@ -38,21 +38,60 @@ export function describeAddress(address: GeocodedAddress | undefined): string | 
   return parts.length > 0 ? parts.join(', ') : null;
 }
 
+/** Délai accordé au GPS, puis au géocodeur : au-delà, un repli vaut mieux qu'une attente. */
+const POSITION_TIMEOUT_MS = 12_000;
+const GEOCODER_TIMEOUT_MS = 5_000;
+/** Ancienneté admise de la dernière position connue. */
+const LAST_KNOWN_MAX_AGE_MS = 10 * 60_000;
+
+function withTimeout<T>(task: Promise<T>, delay: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('délai dépassé')), delay);
+    task.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
+/** Sur Android, propose d'activer la localisation lorsqu'elle est coupée. */
+async function ensureServices(): Promise<void> {
+  if (Platform.OS !== 'android' || (await Location.hasServicesEnabledAsync())) return;
+  await Location.enableNetworkProviderAsync();
+}
+
+/** Position fraîche, à défaut la dernière connue si elle est récente. */
+async function currentPosition(): Promise<Location.LocationObject> {
+  try {
+    return await withTimeout(
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+      POSITION_TIMEOUT_MS,
+    );
+  } catch (error) {
+    const known = await Location.getLastKnownPositionAsync({ maxAge: LAST_KNOWN_MAX_AGE_MS });
+    if (known) return known;
+    throw error;
+  }
+}
+
+/** Adresse d'un point ; indéfinie si le géocodeur échoue ou tarde. */
+async function addressAt(point: Coordinates): Promise<GeocodedAddress | undefined> {
+  const [address] = await withTimeout(
+    Location.reverseGeocodeAsync(point),
+    GEOCODER_TIMEOUT_MS,
+  ).catch((): GeocodedAddress[] => []);
+  return address;
+}
+
 /** Position courante de l'appareil, après sollicitation de l'autorisation « pendant l'utilisation ». */
 export async function locateDevice(): Promise<LocateResult> {
   const permission = await Location.requestForegroundPermissionsAsync();
   if (!permission.granted) return { status: 'denied' };
   try {
-    const position = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.Balanced,
-    });
+    await ensureServices();
+    const position = await currentPosition();
     const coordinates = {
       latitude: position.coords.latitude,
       longitude: position.coords.longitude,
     };
-    const [address] = await Location.reverseGeocodeAsync(coordinates).catch(
-      (): GeocodedAddress[] => [],
-    );
+    const address = await addressAt(coordinates);
     return {
       status: 'located',
       place: { ...coordinates, label: describeAddress(address), city: address?.city ?? null },
@@ -72,9 +111,9 @@ export async function geocodeAddress(query: string): Promise<Place | null> {
   try {
     await Location.requestForegroundPermissionsAsync();
     const [result] = await Location.geocodeAsync(address);
-    return result
-      ? { latitude: result.latitude, longitude: result.longitude, label: address, city: null }
-      : null;
+    if (!result) return null;
+    const point = { latitude: result.latitude, longitude: result.longitude };
+    return { ...point, label: address, city: (await addressAt(point))?.city ?? null };
   } catch {
     return null;
   }

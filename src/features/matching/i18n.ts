@@ -1,6 +1,30 @@
 import type { TranslationResources } from '@/core/i18n';
 
 const fr = {
+  travel: {
+    client:
+      'Transport : {{amount}}, bloqué dès que le technicien accepte. Le devis viendra ensuite, sur place.',
+    technician: 'Transport garanti : {{amount}}, bloqué dès que vous acceptez.',
+    quoteFirst: 'Sur place, votre devis doit être validé par le client avant tout travail.',
+    shortageTitle: 'Solde insuffisant',
+    topUp: 'Recharger',
+  },
+  incoming: {
+    title: 'Détail de la demande',
+    receivedAt: 'Reçue le {{date}}',
+    problem: 'Description du problème',
+    noDescription: 'Le client n’a pas laissé de description.',
+    photos_one: '{{count}} photo',
+    photos_other: '{{count}} photos',
+    openPhoto: 'Agrandir la photo {{number}}',
+    closePhoto: 'Fermer la photo',
+    place: 'Lieu de l’intervention',
+    noPlace: 'Adresse non précisée',
+    directions: 'Itinéraire',
+    goneTitle: 'Demande indisponible',
+    goneBody: 'Elle a expiré, a été retirée ou a déjà reçu une réponse.',
+    goneAction: 'Retour aux demandes',
+  },
   radar: {
     title: 'Radar en direct',
     available_one: '{{count}} mission disponible',
@@ -8,6 +32,7 @@ const fr = {
     new: 'Nouveau',
     match: 'Nouvelle demande',
     expires: 'Expire dans {{delay}}',
+    details: 'Voir le détail',
     accept: 'Accepter',
     refuse: 'Refuser',
     queued_one: '{{count}} autre demande en attente',
@@ -28,7 +53,7 @@ const fr = {
     found_other: '{{count}} techniciens trouvés',
     sorted: 'Triés par compatibilité, distance et note.',
     top: 'TOP',
-    diagnostic: 'FCFA · diag.',
+    diagnostic: 'FCFA / heure',
     viewProfile: 'Voir le profil',
     choose: 'Choisir',
     emptyTitle: 'Aucun technicien disponible',
@@ -58,7 +83,9 @@ const fr = {
     anonymous: 'Client',
     noReviews: 'Aucun avis pour le moment.',
     yourOffer: 'Votre proposition',
-    suggestedPrice: 'Prix indicatif estimé : {{amount}}',
+    suggestedPrice: 'Estimation automatique : {{amount}}',
+    priceHint:
+      'Tarif indicatif transmis au technicien. Vous paierez son transport et le devis que vous accepterez.',
     price: 'Prix proposé (FCFA)',
     message: 'Message au technicien (facultatif)',
     submit: 'Envoyer la proposition',
@@ -92,6 +119,29 @@ const fr = {
 };
 
 const en: typeof fr = {
+  travel: {
+    client: 'Travel: {{amount}}, held once the technician accepts. The quote comes next, on site.',
+    technician: 'Travel guaranteed: {{amount}}, held once you accept.',
+    quoteFirst: 'On site, the client must approve your quote before any work.',
+    shortageTitle: 'Insufficient balance',
+    topUp: 'Top up',
+  },
+  incoming: {
+    title: 'Request details',
+    receivedAt: 'Received on {{date}}',
+    problem: 'Problem description',
+    noDescription: 'The client left no description.',
+    photos_one: '{{count}} photo',
+    photos_other: '{{count}} photos',
+    openPhoto: 'Enlarge photo {{number}}',
+    closePhoto: 'Close photo',
+    place: 'Job location',
+    noPlace: 'Address not specified',
+    directions: 'Directions',
+    goneTitle: 'Request unavailable',
+    goneBody: 'It has expired, was withdrawn or has already been answered.',
+    goneAction: 'Back to requests',
+  },
   radar: {
     title: 'Live radar',
     available_one: '{{count}} job available',
@@ -99,6 +149,7 @@ const en: typeof fr = {
     new: 'New',
     match: 'New request',
     expires: 'Expires in {{delay}}',
+    details: 'View details',
     accept: 'Accept',
     refuse: 'Decline',
     queued_one: '{{count}} more request waiting',
@@ -118,7 +169,7 @@ const en: typeof fr = {
     found_other: '{{count}} technicians found',
     sorted: 'Sorted by fit, distance and rating.',
     top: 'TOP',
-    diagnostic: 'FCFA · diag.',
+    diagnostic: 'FCFA / hour',
     viewProfile: 'View profile',
     choose: 'Choose',
     emptyTitle: 'No technician available',
@@ -147,7 +198,9 @@ const en: typeof fr = {
     anonymous: 'Client',
     noReviews: 'No reviews yet.',
     yourOffer: 'Your proposal',
-    suggestedPrice: 'Estimated price: {{amount}}',
+    suggestedPrice: 'Automatic estimate: {{amount}}',
+    priceHint:
+      'Indicative rate sent to the technician. You pay their travel and the quote you accept.',
     price: 'Proposed price (FCFA)',
     message: 'Message to the technician (optional)',
     submit: 'Send proposal',

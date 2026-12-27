@@ -38,10 +38,15 @@ export function useUpdateProfile() {
 /** E09 — nouvelle photo de profil. */
 export function useUploadAvatar() {
   const api = useApiClient();
+  const queryClient = useQueryClient();
   const updateSession = useSessionUpdate();
   return useMutation({
     mutationFn: (file: UploadFile) => uploadAvatar(api, file),
-    onSuccess: (avatarUrl) => updateSession((current) => ({ ...current, avatarUrl })),
+    onSuccess: (avatarUrl) => {
+      void updateSession((current) => ({ ...current, avatarUrl }));
+      // La photo figure dans l'annuaire, les publications, les conversations… : tout est relu.
+      return queryClient.invalidateQueries();
+    },
   });
 }
 

@@ -60,6 +60,23 @@ describe('RequestQuotesScreen (E17)', () => {
     await waitFor(() => expect(mock.history.post).toHaveLength(1));
   });
 
+  it('laisse le technicien accepter le montant proposé par le client', async () => {
+    const countered = {
+      ...quoteSent.data,
+      status: 'countered',
+      counter_amount: '15000.00',
+      counter_message: 'Un peu cher',
+    };
+    const { mock, user } = await setup('technicien', { data: [countered] });
+    mock.onPost(`/quotes/${QUOTE_ID}/answer-counter`).reply(200, quoteSent);
+
+    expect(await screen.findByText(/« Un peu cher »/)).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: `Accepter 15${NBSP}000${NBSP}FCFA` }));
+
+    expect(await screen.findByText(/le client doit encore valider/)).toBeOnTheScreen();
+    expect(JSON.parse(mock.history.post[0]!.data as string)).toEqual({ accept: true });
+  });
+
   it('n’offre aucune action d’émission au client', async () => {
     await setup('client', draftQuotes);
 

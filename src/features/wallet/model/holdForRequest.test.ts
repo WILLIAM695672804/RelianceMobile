@@ -16,11 +16,15 @@ describe('holdForRequest', () => {
     expect(holdForRequest([hold({}), wanted], 'r1')?.id).toBe('h2');
   });
 
-  it('retient le gel actif le plus ancien à défaut de motif', () => {
-    const oldest = hold({ id: 'h1' });
-    const newest = hold({ id: 'h2' });
+  it('retient le gel désigné par le serveur', () => {
+    const wanted = hold({ id: 'h2', reason: 'invoice:f1', request_id: 'r1' });
 
-    expect(holdForRequest([newest, oldest], 'r1')?.id).toBe('h1');
+    expect(holdForRequest([hold({ request_id: 'r9' }), wanted], 'r1')?.id).toBe('h2');
+  });
+
+  it('ne verse jamais les fonds d’une autre mission', () => {
+    expect(holdForRequest([hold({ request_id: 'r9' })], 'r1')).toBeNull();
+    expect(holdForRequest([hold({ id: 'h1' }), hold({ id: 'h2' })], 'r1')).toBeNull();
   });
 
   it('écarte les gels déjà capturés ou libérés', () => {

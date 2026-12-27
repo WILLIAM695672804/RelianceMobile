@@ -15,7 +15,7 @@ export interface CardProps {
   testID?: string;
 }
 
-/** Carte des maquettes : surface, filet, arrondi de 20 points et ombre légère. */
+/** Carte des maquettes : surface, filet, arrondi de 20 points. */
 export function Card({
   children,
   padding = 16,

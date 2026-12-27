@@ -7,11 +7,13 @@ import {
   clientMissionResponseSchema,
   jobPageSchema,
   jobResponseSchema,
+  jobRouteResponseSchema,
   livePositionResponseSchema,
   trackingResponseSchema,
   type ClientMission,
   type Job,
   type JobPhase,
+  type JobRoute,
   type JobStatusPayload,
   type JobTracking,
   type LivePosition,
@@ -73,16 +75,37 @@ export async function fetchJobTracking(client: AxiosInstance, jobId: string): Pr
   return parseResponse(trackingResponseSchema, data).data;
 }
 
-/** `GET /mission/active` : mission en cours du client, ou `null`. */
-export async function fetchClientMission(client: AxiosInstance): Promise<ClientMission | null> {
-  const { data } = await client.get('/mission/active');
+const forRequest = (requestId?: string) => (requestId ? { request_id: requestId } : {});
+
+/** `GET /mission/active` : demande désignée, à défaut la plus avancée du client, ou `null`. */
+export async function fetchClientMission(
+  client: AxiosInstance,
+  requestId?: string,
+): Promise<ClientMission | null> {
+  const { data } = await client.get('/mission/active', { params: forRequest(requestId) });
   return parseResponse(clientMissionResponseSchema, data).data;
 }
 
 /** `GET /position/technician` : dernière position connue (cache serveur de 5 minutes). */
-export async function fetchTechnicianPosition(client: AxiosInstance): Promise<LivePosition | null> {
-  const { data } = await client.get('/position/technician');
+export async function fetchTechnicianPosition(
+  client: AxiosInstance,
+  requestId?: string,
+): Promise<LivePosition | null> {
+  const { data } = await client.get('/position/technician', { params: forRequest(requestId) });
   return parseResponse(livePositionResponseSchema, data).data;
+}
+
+/**
+ * `GET /jobs/{id}/route` : itinéraire du technicien en route, `null` s'il est indisponible. La carte
+ * affichée est déclarée : Google réserve ses tracés à la sienne.
+ */
+export async function fetchJobRoute(
+  client: AxiosInstance,
+  jobId: string,
+  map: 'google' | 'maplibre',
+): Promise<JobRoute | null> {
+  const { data } = await client.get(`/jobs/${segment(jobId)}/route`, { params: { map } });
+  return parseResponse(jobRouteResponseSchema, data).data;
 }
 
 /** `POST /position/update` : partage ponctuel de la position du technicien. */

@@ -4,10 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { MIN_TOUCH_TARGET } from '@/core/responsive';
-import { useTheme } from '@/core/theme';
-import { BackButton, Banner, Button, Field, Screen, Text } from '@/shared/ui';
+import { Banner, Button, Field, Screen, Text } from '@/shared/ui';
 
 import { loginFormSchema, twoFactorCodeSchema, type LoginFormValues } from '../schemas/authSchemas';
+import { AuthHeader } from './AuthHeader';
+import { CheckRow } from './CheckRow';
+import { LegalLinks } from './LegalLinks';
+import { SocialButtons, type SocialButtonsProps } from './SocialButtons';
 
 export type LoginStep = 'credentials' | 'twoFactor';
 
@@ -24,97 +27,40 @@ export interface LoginViewProps {
   onSubmitCode: (code: string) => void;
   onBackToCredentials: () => void;
   onForgotPassword: () => void;
-  /** Création de compte : ouvre l'inscription du site web. */
-  onRegister: () => void;
+  /** Création de compte, sur le site ; absente, le lien est masqué. */
+  onRegister?: () => void;
   /** Conditions d'utilisation ou politique de confidentialité. */
+  /** Connexion par Google et Apple ; absente si aucun fournisseur n'est disponible. */
+  social?: SocialButtonsProps;
   onLegal?: (kind: 'terms' | 'privacy') => void;
   onBack?: () => void;
 }
 
-/** Connexion (maquette `LoginScreen`), avec l'étape de double authentification. */
+/** Connexion : en-tête sombre au logo, avec l'étape de double authentification. */
 export function LoginView(props: LoginViewProps) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const { step, formError, sessionExpired, onBack } = props;
   const twoFactor = step === 'twoFactor';
 
   return (
-    <Screen testID="connexion">
-      <View style={{ paddingHorizontal: 16, paddingVertical: 8, minHeight: 56 }}>
-        {onBack ? <BackButton onPress={onBack} /> : null}
-      </View>
-      <View style={{ paddingHorizontal: 28, paddingTop: 8, paddingBottom: 24, gap: 6 }}>
-        <Text variant="display" accessibilityRole="header" style={{ letterSpacing: -0.8 }}>
-          {t(twoFactor ? 'auth:access.signIn.twoFactorTitle' : 'auth:access.signIn.title')}
-        </Text>
-        <Text variant="body" tone="muted" style={{ fontSize: 14 }}>
-          {t(twoFactor ? 'auth:access.signIn.twoFactorHint' : 'auth:access.signIn.subtitle')}
-        </Text>
-      </View>
-
-      <View style={{ flex: 1, paddingHorizontal: 24, gap: 14 }}>
+    <Screen darkHeader testID="connexion">
+      <AuthHeader
+        title={t(twoFactor ? 'auth:access.signIn.twoFactorTitle' : 'auth:access.signIn.title')}
+        subtitle={twoFactor ? t('auth:access.signIn.twoFactorHint') : undefined}
+        onBack={onBack}
+        action={
+          twoFactor || !props.onRegister
+            ? undefined
+            : { label: t('auth:access.signIn.register'), onPress: props.onRegister }
+        }
+      />
+      <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 28, gap: 16 }}>
         {sessionExpired ? <Banner tone="warning" message={t('common:session.expired')} /> : null}
         {formError ? <Banner tone="danger" message={formError} /> : null}
         {twoFactor ? <CodeForm {...props} /> : <CredentialsForm {...props} />}
+        {!twoFactor && props.social ? <SocialButtons {...props.social} /> : null}
       </View>
-
-      {twoFactor ? null : (
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: 4,
-            paddingHorizontal: 24,
-            paddingTop: 20,
-          }}
-        >
-          <Text variant="label" tone="muted" style={{ fontFamily: theme.fontFamily.body }}>
-            {t('auth:access.signIn.notMember')}
-          </Text>
-          <Pressable
-            accessibilityRole="link"
-            onPress={props.onRegister}
-            style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: 4 }}
-          >
-            <Text variant="labelStrong">{t('auth:access.signIn.register')}</Text>
-          </Pressable>
-        </View>
-      )}
-      {props.onLegal ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: 8,
-            paddingHorizontal: 24,
-            paddingBottom: 8,
-          }}
-        >
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => props.onLegal?.('terms')}
-            style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: 4 }}
-          >
-            <Text variant="caption" tone="muted">
-              {t('legal:links.terms')}
-            </Text>
-          </Pressable>
-          <Text variant="caption" tone="muted">
-            {t('legal:links.separator')}
-          </Text>
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => props.onLegal?.('privacy')}
-            style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: 4 }}
-          >
-            <Text variant="caption" tone="muted">
-              {t('legal:links.privacy')}
-            </Text>
-          </Pressable>
-        </View>
-      ) : null}
+      {props.onLegal ? <LegalLinks onLegal={props.onLegal} /> : null}
     </Screen>
   );
 }
@@ -128,11 +74,11 @@ function CredentialsForm({
   const { t } = useTranslation();
   const form = useForm({
     resolver: zodResolver(loginFormSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: '', password: '', remember: true },
   });
   const [email, password] = useWatch({ control: form.control, name: ['email', 'password'] });
   const canSubmit = email.trim().length > 0 && password.length > 0;
-  const errorOf = (name: keyof LoginFormValues) => {
+  const errorOf = (name: 'email' | 'password') => {
     const local = form.formState.errors[name]?.message;
     return fieldErrors?.[name] ?? (local ? t(local) : undefined);
   };
@@ -144,6 +90,7 @@ function CredentialsForm({
         name="email"
         render={({ field }) => (
           <Field
+            filled
             label={t('auth:access.signIn.email')}
             icon="user"
             value={field.value}
@@ -162,24 +109,45 @@ function CredentialsForm({
         name="password"
         render={({ field }) => (
           <Field
+            filled
             label={t('auth:access.signIn.password')}
-            icon="shield"
+            icon="lock"
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
+            placeholder={t('auth:access.signIn.passwordPlaceholder')}
             secure
             autoComplete="password"
             error={errorOf('password')}
           />
         )}
       />
-      <View style={{ alignItems: 'flex-end', marginTop: -4 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginVertical: -6,
+        }}
+      >
+        <Controller
+          control={form.control}
+          name="remember"
+          render={({ field }) => (
+            <CheckRow
+              label={t('auth:access.signIn.remember')}
+              checked={field.value}
+              onChange={field.onChange}
+            />
+          )}
+        />
         <Pressable
           accessibilityRole="link"
           onPress={onForgotPassword}
           style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: 'center' }}
         >
-          <Text variant="label" tone="primary">
+          <Text variant="labelStrong" tone="primary" style={{ fontSize: 14 }}>
             {t('auth:access.signIn.forgotPassword')}
           </Text>
         </Pressable>
@@ -210,6 +178,7 @@ function CodeForm({ submitting, onSubmitCode, onBackToCredentials }: LoginViewPr
         name="code"
         render={({ field }) => (
           <Field
+            filled
             label={t('auth:access.signIn.twoFactorCode')}
             icon="shield"
             value={field.value}

@@ -12,12 +12,12 @@ import type { LineItem, TechSummary } from '@/shared/model';
 import type { TechProfile, TechReview, TechWork } from '@/features/directory';
 
 export const CATEGORIES: readonly ServiceCategory[] = [
-  { slug: 'plomberie', label: 'Plomberie', icon: 'wrench' },
-  { slug: 'electricite', label: 'Électricité', icon: 'bolt' },
-  { slug: 'securite', label: 'Sécurité', icon: 'video' },
-  { slug: 'gps', label: 'GPS & suivi', icon: 'location', color: '#006c49' },
-  { slug: 'informatique', label: 'Informatique', icon: 'laptop', color: '#4918c8' },
-  { slug: 'maintenance', label: 'Maintenance', icon: 'cog', color: '#57556a' },
+  { slug: 'plomberie', label: 'Plomberie', icon: 'wrench', domain: 'plomberie' },
+  { slug: 'electricite', label: 'Électricité', icon: 'bolt', domain: 'electricite' },
+  { slug: 'securite', label: 'Sécurité', icon: 'video', domain: 'securite' },
+  { slug: 'gps', label: 'GPS & suivi', icon: 'location', domain: 'gps' },
+  { slug: 'informatique', label: 'Informatique', icon: 'laptop', domain: 'informatique' },
+  { slug: 'maintenance', label: 'Maintenance', icon: 'cog', domain: 'maintenance' },
 ];
 
 export const TECHS: readonly TechSummary[] = [
@@ -32,6 +32,7 @@ export const TECHS: readonly TechSummary[] = [
     price: 8000,
     verified: true,
     mapPoint: { x: 65, y: 38 },
+    coordinates: { latitude: 3.8936, longitude: 11.524 },
   },
   {
     id: 't2',
@@ -44,6 +45,7 @@ export const TECHS: readonly TechSummary[] = [
     price: 7500,
     verified: true,
     mapPoint: { x: 30, y: 55 },
+    coordinates: { latitude: 3.88, longitude: 11.496 },
   },
   {
     id: 't3',
@@ -56,6 +58,7 @@ export const TECHS: readonly TechSummary[] = [
     price: 6500,
     verified: false,
     mapPoint: { x: 78, y: 65 },
+    coordinates: { latitude: 3.872, longitude: 11.5344 },
   },
   {
     id: 't4',
@@ -69,6 +72,7 @@ export const TECHS: readonly TechSummary[] = [
     verified: true,
     color: '#006c49',
     mapPoint: { x: 22, y: 30 },
+    coordinates: { latitude: 3.9, longitude: 11.4896 },
   },
   {
     id: 't5',
@@ -80,8 +84,9 @@ export const TECHS: readonly TechSummary[] = [
     etaMin: 45,
     price: 6000,
     verified: true,
-    color: '#4918c8',
+    color: '#9a3412',
     mapPoint: { x: 50, y: 78 },
+    coordinates: { latitude: 3.8616, longitude: 11.512 },
   },
 ];
 
@@ -313,7 +318,7 @@ export const CONVERSATIONS: readonly ConversationSummary[] = [
   {
     id: 'c3',
     name: 'Reliance · Support',
-    color: '#2b2a36',
+    official: true,
     last: 'Votre vérification KYC est validée',
     time: 'Hier',
     unread: 0,
@@ -333,7 +338,7 @@ export const CONVERSATIONS: readonly ConversationSummary[] = [
   {
     id: 'c5',
     name: 'Marc Eyenga',
-    color: '#4918c8',
+    color: '#9a3412',
     last: 'Photo reçue, j’examine ça',
     time: '22 avr.',
     unread: 0,

@@ -74,6 +74,7 @@ export function ForgotPasswordView({
           name="email"
           render={({ field }) => (
             <Field
+              filled
               label={t('auth:access.forgot.email')}
               icon="user"
               value={field.value}

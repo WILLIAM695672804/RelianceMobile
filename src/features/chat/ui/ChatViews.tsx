@@ -1,20 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { MAX_FONT_SCALE } from '@/core/responsive';
 import { useTheme } from '@/core/theme';
 import { formatAmount } from '@/shared/format';
-import {
-  Avatar,
-  BackButton,
-  Button,
-  ChoiceChip,
-  EmptyState,
-  Icon,
-  Screen,
-  Text,
-} from '@/shared/ui';
+import { Avatar, BackButton, Button, Card, EmptyState, Icon, Screen, Text } from '@/shared/ui';
 
 export type ChatItem =
   | { kind: 'day'; id: string; label: string }
@@ -29,12 +20,19 @@ export type ChatItem =
     };
 
 export interface ChatViewProps {
-  contact: { name: string; color?: string; online: boolean; context: string };
+  contact: {
+    name: string;
+    photo?: string | null;
+    color?: string;
+    online: boolean;
+    context: string;
+  };
   items: readonly ChatItem[];
   sending?: boolean;
   onBack: () => void;
   onCall?: () => void;
-  onSend: (text: string) => void;
+  /** Une promesse valant `false` (envoi échoué) rend le texte à l'utilisateur. */
+  onSend: (text: string) => void | Promise<boolean>;
   onAttach?: () => void;
   onAcceptQuote?: (id: string) => void;
   onRejectQuote?: (id: string) => void;
@@ -45,12 +43,14 @@ export function ChatView(props: ChatViewProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [draft, setDraft] = useState('');
+  const thread = useRef<ScrollView>(null);
 
-  const send = () => {
+  const send = async () => {
     const text = draft.trim();
-    if (!text) return;
-    props.onSend(text);
+    if (!text || props.sending) return;
     setDraft('');
+    const sent = await props.onSend(text);
+    if (sent === false) setDraft((current) => current || text);
   };
 
   return (
@@ -68,7 +68,12 @@ export function ChatView(props: ChatViewProps) {
         }}
       >
         <BackButton onPress={props.onBack} />
-        <Avatar name={props.contact.name} color={props.contact.color} size={40} />
+        <Avatar
+          name={props.contact.name}
+          uri={props.contact.photo}
+          color={props.contact.color}
+          size={40}
+        />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="labelStrong" numberOfLines={1} accessibilityRole="header">
             {props.contact.name}
@@ -116,7 +121,12 @@ export function ChatView(props: ChatViewProps) {
       </View>
 
       <ScrollView
+        ref={thread}
         style={{ flex: 1 }}
+        keyboardShouldPersistTaps="handled"
+        // Le dernier message reste visible : à l'ouverture, à l'envoi, à la réception et au clavier.
+        onContentSizeChange={() => thread.current?.scrollToEnd({ animated: false })}
+        onLayout={() => thread.current?.scrollToEnd({ animated: false })}
         contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 20, gap: 8 }}
       >
         {props.items.map((item) => {
@@ -286,7 +296,7 @@ export function ChatView(props: ChatViewProps) {
             accessibilityLabel={t('chat:live.message')}
             value={draft}
             onChangeText={setDraft}
-            onSubmitEditing={send}
+            onSubmitEditing={() => void send()}
             returnKeyType="send"
             maxFontSizeMultiplier={MAX_FONT_SCALE}
             style={{
@@ -302,7 +312,7 @@ export function ChatView(props: ChatViewProps) {
           accessibilityLabel={t('chat:live.send')}
           accessibilityState={{ disabled: draft.trim().length === 0 || props.sending }}
           disabled={draft.trim().length === 0 || props.sending}
-          onPress={send}
+          onPress={() => void send()}
           style={{
             width: 44,
             height: 44,
@@ -321,6 +331,7 @@ export function ChatView(props: ChatViewProps) {
 }
 
 export interface ConversationSummary {
+  photo?: string | null;
   id: string;
   name: string;
   color?: string;
@@ -329,6 +340,8 @@ export interface ConversationSummary {
   unread: number;
   online: boolean;
   archived: boolean;
+  /** Compte officiel de la plateforme, représenté par le logo. */
+  official?: boolean;
 }
 
 export interface InboxViewProps {
@@ -394,15 +407,47 @@ export function InboxView({ conversations, onOpen, onNew, onBack }: InboxViewPro
           </Pressable>
         ) : null}
       </View>
-      <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 20, paddingBottom: 12 }}>
-        {(['all', 'active', 'archive'] as const).map((key) => (
-          <ChoiceChip
-            key={key}
-            label={t(`chat:inbox.filters.${key}`)}
-            selected={filter === key}
-            onPress={() => setFilter(key)}
-          />
-        ))}
+      <View
+        accessibilityRole="tablist"
+        style={{
+          flexDirection: 'row',
+          marginHorizontal: 20,
+          marginBottom: 14,
+          padding: 4,
+          borderRadius: 14,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+          backgroundColor: theme.colors.surface,
+        }}
+      >
+        {(['all', 'active', 'archive'] as const).map((key) => {
+          const selected = filter === key;
+          return (
+            <Pressable
+              key={key}
+              accessibilityRole="tab"
+              accessibilityLabel={t(`chat:inbox.filters.${key}`)}
+              accessibilityState={{ selected }}
+              onPress={() => setFilter(key)}
+              hitSlop={{ top: 6, bottom: 6 }}
+              style={{
+                flex: 1,
+                height: 36,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 10,
+                backgroundColor: selected ? theme.colors.text : 'transparent',
+              }}
+            >
+              <Text
+                variant={selected ? 'labelStrong' : 'label'}
+                style={{ color: selected ? theme.colors.background : theme.colors.textMuted }}
+              >
+                {t(`chat:inbox.filters.${key}`)}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
       {visible.length === 0 ? (
         <EmptyState
@@ -412,100 +457,110 @@ export function InboxView({ conversations, onOpen, onNew, onBack }: InboxViewPro
           message={t('chat:inbox.emptyBody')}
         />
       ) : (
-        visible.map((item) => (
-          <Pressable
-            key={item.id}
-            accessibilityRole="button"
-            accessibilityLabel={item.name}
-            accessibilityHint={item.last}
-            onPress={() => onOpen(item)}
-            style={({ pressed }) => ({
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 12,
-              paddingHorizontal: 20,
-              paddingVertical: 12,
-              backgroundColor: pressed ? theme.colors.surfaceMuted : 'transparent',
-            })}
-          >
-            <View>
-              <Avatar name={item.name} color={item.color} size={48} />
-              {item.online ? (
-                <View
-                  style={{
-                    position: 'absolute',
-                    right: 0,
-                    bottom: 0,
-                    width: 12,
-                    height: 12,
-                    borderRadius: 6,
-                    borderWidth: 2,
-                    borderColor: theme.colors.background,
-                    backgroundColor: theme.colors.success,
-                  }}
+        <Card padding={0} style={{ marginHorizontal: 20, overflow: 'hidden' }}>
+          {visible.map((item, index) => (
+            <Pressable
+              key={item.id}
+              accessibilityRole="button"
+              accessibilityLabel={item.name}
+              accessibilityHint={item.last}
+              onPress={() => onOpen(item)}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+                borderTopWidth: index === 0 ? 0 : 1,
+                borderTopColor: theme.colors.divider,
+                backgroundColor: pressed ? theme.colors.surfaceMuted : 'transparent',
+              })}
+            >
+              <View>
+                <Avatar
+                  name={item.name}
+                  uri={item.photo}
+                  color={item.color}
+                  brand={item.official}
+                  size={48}
                 />
-              ) : null}
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-                <Text
-                  variant="labelStrong"
-                  numberOfLines={1}
-                  style={{
-                    flex: 1,
-                    fontFamily: item.unread
-                      ? theme.fontFamily.bodyBold
-                      : theme.fontFamily.bodySemiBold,
-                  }}
-                >
-                  {item.name}
-                </Text>
-                <Text
-                  variant="caption"
-                  tone={item.unread ? 'primary' : 'muted'}
-                  style={{ fontSize: 11 }}
-                >
-                  {item.time}
-                </Text>
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
-                <Text
-                  variant="caption"
-                  tone="muted"
-                  numberOfLines={1}
-                  style={{ flex: 1, fontFamily: theme.fontFamily.body }}
-                >
-                  {item.last}
-                </Text>
-                {item.unread > 0 ? (
+                {item.online ? (
                   <View
                     style={{
-                      minWidth: 20,
-                      height: 20,
-                      paddingHorizontal: 6,
-                      borderRadius: 10,
-                      backgroundColor: theme.colors.primary,
-                      alignItems: 'center',
-                      justifyContent: 'center',
+                      position: 'absolute',
+                      right: 0,
+                      bottom: 0,
+                      width: 12,
+                      height: 12,
+                      borderRadius: 6,
+                      borderWidth: 2,
+                      borderColor: theme.colors.background,
+                      backgroundColor: theme.colors.success,
                     }}
-                  >
-                    <Text
-                      variant="caption"
-                      style={{
-                        color: theme.colors.onPrimary,
-                        fontSize: 11,
-                        lineHeight: 14,
-                        fontFamily: theme.fontFamily.bodyBold,
-                      }}
-                    >
-                      {String(item.unread)}
-                    </Text>
-                  </View>
+                  />
                 ) : null}
               </View>
-            </View>
-          </Pressable>
-        ))
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                  <Text
+                    variant="labelStrong"
+                    numberOfLines={1}
+                    style={{
+                      flex: 1,
+                      fontFamily: item.unread
+                        ? theme.fontFamily.bodyBold
+                        : theme.fontFamily.bodySemiBold,
+                    }}
+                  >
+                    {item.name}
+                  </Text>
+                  <Text
+                    variant="caption"
+                    tone={item.unread ? 'primary' : 'muted'}
+                    style={{ fontSize: 11 }}
+                  >
+                    {item.time}
+                  </Text>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
+                  <Text
+                    variant="caption"
+                    tone="muted"
+                    numberOfLines={1}
+                    style={{ flex: 1, fontFamily: theme.fontFamily.body }}
+                  >
+                    {item.last}
+                  </Text>
+                  {item.unread > 0 ? (
+                    <View
+                      style={{
+                        minWidth: 20,
+                        height: 20,
+                        paddingHorizontal: 6,
+                        borderRadius: 10,
+                        backgroundColor: theme.colors.primary,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text
+                        variant="caption"
+                        style={{
+                          color: theme.colors.onPrimary,
+                          fontSize: 11,
+                          lineHeight: 14,
+                          fontFamily: theme.fontFamily.bodyBold,
+                        }}
+                      >
+                        {String(item.unread)}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              </View>
+            </Pressable>
+          ))}
+        </Card>
       )}
     </Screen>
   );

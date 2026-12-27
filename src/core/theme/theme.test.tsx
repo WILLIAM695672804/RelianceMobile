@@ -5,40 +5,38 @@ import { ThemeProvider, useTheme } from './ThemeProvider';
 import { buildTheme, fontFamily, radius } from './tokens';
 
 describe('buildTheme', () => {
-  it('reprend les jetons clairs de Clean Lavender', () => {
+  it('reprend les jetons clairs', () => {
     const theme = buildTheme('light');
     expect(theme.colors).toMatchObject({
       background: '#ffffff',
       text: '#17161f',
       textMuted: '#57556a',
       border: '#ececf1',
-      primary: '#5f3add',
+      primary: '#c2410c',
       onPrimary: '#ffffff',
-      primaryFixed: '#efeaff',
-      onPrimaryFixed: '#4918c8',
+      primaryFixed: '#fff1e6',
+      onPrimaryFixed: '#9a3412',
       danger: '#ba1a1a',
     });
     expect(theme.radius).toBe(radius);
     expect(theme.radius.card).toBe(20);
   });
 
-  it('reprend les jetons sombres de Clean Lavender', () => {
+  it('reprend les jetons sombres', () => {
     expect(buildTheme('dark').colors).toMatchObject({
       background: '#0e0e12',
       surface: '#16161b',
       text: '#ededf2',
-      primary: '#b5a3ff',
-      onPrimary: '#1f0a5c',
+      primary: '#ff8a4c',
+      onPrimary: '#331302',
       danger: '#ff8a80',
     });
   });
 
   it('accorde teintes et ombres au schéma', () => {
-    expect(buildTheme('light').tint.primary).toBe('#efeaff');
-    expect(buildTheme('dark').tint.primary).toBe('#2a2350');
-    expect(buildTheme('light').shadow.card).toEqual({
-      boxShadow: '0px 2px 8px rgba(23, 22, 31, 0.04)',
-    });
+    expect(buildTheme('light').tint.primary).toBe('rgba(194, 65, 12, 0.10)');
+    expect(buildTheme('dark').tint.primary).toBe('rgba(255, 138, 76, 0.16)');
+    expect(buildTheme('light').shadow.card).toEqual({});
     expect(buildTheme('dark').shadow.card).toEqual({});
   });
 

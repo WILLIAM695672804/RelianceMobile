@@ -7,7 +7,13 @@ import { useJob, useUpdateJobStatus } from '../hooks/useMissions';
 import { CancelView } from '../ui/CompletionViews';
 
 /** Motifs d'annulation du technicien, transmis en note de clôture. */
-export const TECH_CANCEL_REASONS = ['unavailable', 'client', 'delay', 'other'] as const;
+export const TECH_CANCEL_REASONS = [
+  'disagreement',
+  'unavailable',
+  'client',
+  'delay',
+  'other',
+] as const;
 
 export interface CancelMissionContainerProps {
   jobId: string;
@@ -52,6 +58,7 @@ export function CancelMissionContainer({ jobId, onBack, onDone }: CancelMissionC
             label: t(`missions:cancel.reasons.${key}`),
           }))}
           refund={null}
+          notice={t('missions:cancel.travelNotice')}
           submitting={update.isPending}
           onBack={onBack}
           onConfirm={(reason) => void confirm(reason)}

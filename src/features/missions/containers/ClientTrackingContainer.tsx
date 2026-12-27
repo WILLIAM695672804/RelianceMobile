@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 
 import { holdForRequest, useHolds } from '@/features/wallet';
-import { formatAmount } from '@/shared/format';
+import { formatAmount, formatDistance } from '@/shared/format';
 import { BackButton, EmptyState, QueryGate, Screen } from '@/shared/ui';
 
 import {
@@ -11,6 +11,7 @@ import {
   useJobTracking,
   useTechnicianPosition,
 } from '../hooks/useMissions';
+import { pointOf, useApproach } from '../hooks/useApproach';
 import { JOB_TIMELINE, timelineIndexOf } from '../model/jobStatus';
 import type { ClientMission } from '../schemas/missionSchemas';
 import { TrackingView, type TrackingPhase } from '../ui/TrackingView';
@@ -37,74 +38,144 @@ export function shortReference(requestId: string): string {
 }
 
 export interface ClientTrackingContainerProps {
+  /** Demande à suivre ; à défaut, la plus avancée. */
+  requestId?: string;
   onBack: () => void;
   onChat: (technicianId: string, subject: string) => void;
   onOpenQuotes: (requestId: string) => void;
   onOpenQuality: (requestId: string, technicianId: string) => void;
+  onOpenInvoice: (invoiceId: string) => void;
+  onCancel: (requestId: string) => void;
 }
 
-/** Suivi client de l'intervention en cours, synchronisé par le temps réel. */
+/** Suivi client de l'intervention, synchronisé par le temps réel. */
 export function ClientTrackingContainer(props: ClientTrackingContainerProps) {
   const { t } = useTranslation();
-  const mission = useClientMission();
-  const jobId = mission.data?.job_id ?? null;
+  const mission = useClientMission(props.requestId);
+  const current = mission.data ?? null;
+  const jobId = current?.job_id ?? null;
   const tracking = useJobTracking(jobId);
+  const status = tracking.data?.status ?? current?.job_status ?? null;
+  const enRoute = status === 'en_route';
   const holds = useHolds();
-  const position = useTechnicianPosition();
+  const position = useTechnicianPosition(current?.request.id, enRoute);
   useJobSync(jobId);
+  const destination = pointOf(current?.address);
+  const technicianAt =
+    current?.request.status === 'assigned' && status !== 'completed'
+      ? pointOf(position.data)
+      : null;
+  const approach = useApproach(jobId, technicianAt, destination, enRoute);
 
-  const render = (current: ClientMission) => {
-    const status = tracking.data?.status ?? null;
-    const technician = current.technician;
-    // Le montant réellement gelé (devis accepté) prime sur le prix de la proposition.
-    const hold = holds.data ? holdForRequest(holds.data, current.request.id) : null;
-    const price = hold?.amount ?? current.proposal?.price ?? null;
-    const requestId = current.request.id;
+  const actionFor = (data: ClientMission) => {
+    const requestId = data.request.id;
+    const settlement = data.settlement;
+    if (settlement?.status === 'unpaid') {
+      return {
+        label: t('missions:track.payInvoice'),
+        onPress: () => props.onOpenInvoice(settlement.invoice_id),
+      };
+    }
+    if (status === 'completed') {
+      return settlement?.status === 'paid'
+        ? null
+        : {
+            label: t('missions:tracking.quality'),
+            onPress: () => props.onOpenQuality(requestId, data.technician?.id ?? ''),
+          };
+    }
+    // Un devis peut arriver avant même le déplacement.
+    return data.proposal?.status === 'accepted' && !settlement
+      ? {
+          label: t(
+            data.quote?.status === 'sent'
+              ? 'missions:track.reviewQuote'
+              : data.quote?.status === 'countered'
+                ? 'missions:track.negotiating'
+                : 'missions:tracking.quotes',
+          ),
+          onPress: () => props.onOpenQuotes(requestId),
+        }
+      : null;
+  };
+
+  const render = (data: ClientMission) => {
+    const technician = data.technician;
+    const settlement = data.settlement;
+    const hold = holds.data ? holdForRequest(holds.data, data.request.id) : null;
+    const held = settlement?.status === 'held' ? settlement.amount : (hold?.amount ?? null);
     const completed = status === 'completed';
+    const price = data.proposal?.price ?? null;
     return (
       <TrackingView
         technician={{
           name: technician?.name ?? t('missions:track.unassigned'),
-          skill: current.request.category ?? current.request.title,
+          photo: technician?.avatar,
+          skill: data.request.category ?? data.request.title,
         }}
-        reference={shortReference(requestId)}
+        reference={shortReference(data.request.id)}
         phases={trackingPhases(status, t)}
-        eta={null}
-        technicianAt={
-          position.data
-            ? { latitude: position.data.latitude, longitude: position.data.longitude }
-            : null
-        }
-        destination={
-          current.address?.latitude != null && current.address.longitude != null
-            ? { latitude: current.address.latitude, longitude: current.address.longitude }
-            : null
-        }
-        escrow={
-          price != null
+        eta={
+          approach.route
             ? {
-                amount: price,
+                minutes: approach.route.minutes,
+                detail: t(
+                  approach.route.fromOpenStreetMap
+                    ? 'missions:track.remainingOsm'
+                    : 'missions:track.remaining',
+                  { distance: formatDistance(approach.route.kilometres) },
+                ),
+              }
+            : null
+        }
+        note={
+          approach.route || completed || status === 'arrived' || status === 'in_progress'
+            ? null
+            : (approach.summary ?? t('missions:track.noPosition'))
+        }
+        route={approach.path}
+        technicianAt={technicianAt}
+        destination={destination}
+        escrow={
+          held != null
+            ? {
+                amount: held,
                 progress: completed ? 1 : 0,
                 spent: t(completed ? 'missions:track.releasable' : 'missions:track.held'),
-                remaining: formatAmount(price),
+                remaining: formatAmount(held),
               }
             : null
         }
-        primaryAction={
-          completed
-            ? {
-                label: t('missions:tracking.quality'),
-                onPress: () => props.onOpenQuality(requestId, technician?.id ?? ''),
-              }
-            : status === 'arrived' || status === 'in_progress'
-              ? {
-                  label: t('missions:tracking.quotes'),
-                  onPress: () => props.onOpenQuotes(requestId),
-                }
-              : null
+        price={
+          held != null
+            ? null
+            : settlement?.status === 'paid'
+              ? { title: t('missions:track.paid', { amount: formatAmount(settlement.amount) }) }
+              : settlement
+                ? {
+                    title: t('missions:track.due', { amount: formatAmount(settlement.amount) }),
+                    hint: t('missions:track.dueHint'),
+                  }
+                : price != null
+                  ? {
+                      title: t('missions:track.proposed', { amount: formatAmount(price) }),
+                      hint: t('missions:track.proposedHint'),
+                    }
+                  : null
         }
+        travel={
+          data.travel
+            ? t(`requests:detail.travel.${data.travel.status}`, {
+                amount: formatAmount(data.travel.amount),
+              })
+            : null
+        }
+        onCancel={
+          status === 'in_progress' || completed ? undefined : () => props.onCancel(data.request.id)
+        }
+        primaryAction={actionFor(data)}
         onBack={props.onBack}
-        onChat={() => technician && props.onChat(technician.id, current.request.title)}
+        onChat={() => technician && props.onChat(technician.id, data.request.title)}
         onCall={
           technician?.phone ? () => void Linking.openURL(`tel:${technician.phone}`) : undefined
         }

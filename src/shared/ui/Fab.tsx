@@ -66,10 +66,9 @@ export function Fab({
           backgroundColor: theme.colors.primary,
           alignItems: 'center',
           justifyContent: 'center',
-          boxShadow: `0px 12px 30px ${theme.colors.primary}55`,
         }}
       >
-        <Icon name={icon} size={26} strokeWidth={2.5} color={theme.colors.onPrimary} />
+        <Icon name={icon} size={26} color={theme.colors.onPrimary} />
       </Pressable>
     </Animated.View>
   );

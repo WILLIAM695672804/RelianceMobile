@@ -13,7 +13,6 @@ import {
   useForgotPassword,
   useLogin,
   useLogout,
-  useRegister,
 } from './useAuthMutations';
 
 function setup() {
@@ -65,25 +64,6 @@ describe('hooks auth', () => {
     await waitFor(() => expect(result.current.isPending).toBe(false));
 
     expect(sessionActions.signIn).not.toHaveBeenCalled();
-  });
-
-  it('useRegister enregistre l’utilisateur inscrit', async () => {
-    const { mock, wrapper, sessionActions } = setup();
-    mock.onPost('/auth/register').reply(201, { ...loginSuccess, message: 'Inscription réussie' });
-
-    const { result } = await renderHook(() => useRegister(), { wrapper });
-    await act(async () => {
-      await result.current.mutateAsync({
-        role: 'client',
-        name: 'Awa',
-        email: 'awa@example.test',
-        password: 'motdepasse',
-        password_confirmation: 'motdepasse',
-      });
-    });
-    await waitFor(() => expect(result.current.isPending).toBe(false));
-
-    expect(sessionActions.signIn).toHaveBeenCalledTimes(1);
   });
 
   it('useLogout délègue à la session', async () => {

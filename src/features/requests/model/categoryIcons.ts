@@ -1,4 +1,4 @@
-import type { IconName } from '@/shared/ui';
+import type { DomainName, IconName } from '@/shared/ui';
 
 /** Normalise un libellé de domaine : minuscules, sans diacritiques. */
 function normalize(label: string): string {
@@ -20,6 +20,20 @@ const ICON_BY_CATEGORY: Record<string, IconName> = {
   climatisation: 'sun',
   batiment: 'home',
 };
+
+/** Domaines du serveur pour lesquels les maquettes fournissent un dessin hexagonal. */
+const DOMAIN_BY_CATEGORY: Record<string, DomainName> = {
+  plomberie: 'plomberie',
+  electricite: 'electricite',
+  securite: 'securite',
+  informatique: 'informatique',
+  mecanique: 'maintenance',
+};
+
+/** Dessin hexagonal d'un domaine ; `undefined` si les maquettes n'en prévoient pas. */
+export function domainForCategory(category: string | null | undefined): DomainName | undefined {
+  return category ? DOMAIN_BY_CATEGORY[normalize(category)] : undefined;
+}
 
 export const FALLBACK_CATEGORY_ICON: IconName = 'cog';
 

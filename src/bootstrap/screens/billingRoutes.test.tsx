@@ -1,5 +1,7 @@
-import { render } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as renderBare } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import type { ReactElement } from 'react';
 
 import { InvoicesRoute } from './InvoicesRoute';
 import { QuotesRoute } from './QuotesRoute';
@@ -10,6 +12,9 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ requestId: 'r1' }),
 }));
 
+const render = (element: ReactElement) =>
+  renderBare(<QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>);
+
 let mockRole = 'technicien';
 jest.mock('@/core/session', () => ({
   useSession: (select: (state: { user: { role: string } }) => unknown) =>
@@ -17,7 +22,7 @@ jest.mock('@/core/session', () => ({
 }));
 
 const mockClientQuoteProps: {
-  current?: { requestId: string; onBack: () => void; onAccepted: () => void };
+  current?: { requestId: string; onBack: () => void; onAccepted: () => void; onTopUp: () => void };
 } = {};
 
 const mockQuotesProps: { current?: { requestId: string; onOpenInvoices?: () => void } } = {};
@@ -46,6 +51,8 @@ describe('routes de facturation', () => {
     expect(mockClientQuoteProps.current?.requestId).toBe('r1');
     mockClientQuoteProps.current?.onAccepted();
     expect(router.back).toHaveBeenCalled();
+    mockClientQuoteProps.current?.onTopUp();
+    expect(router.push).toHaveBeenCalledWith('/wallet/recharge');
     mockRole = 'technicien';
   });
 

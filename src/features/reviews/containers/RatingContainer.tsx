@@ -45,6 +45,7 @@ export function RatingContainer({ requestId, onDone }: RatingContainerProps) {
   return (
     <RatingView
       technicianName={request.data?.counterpart?.name ?? ''}
+      technicianPhoto={request.data?.counterpart?.avatar_url}
       missionSummary={request.data?.title ?? ''}
       positiveTags={POSITIVE_KEYS.map((key) => t(`reviews:rate.tags.${key}`))}
       negativeTags={NEGATIVE_KEYS.map((key) => t(`reviews:rate.tags.${key}`))}

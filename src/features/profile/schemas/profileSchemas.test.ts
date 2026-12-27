@@ -14,16 +14,44 @@ const firstMessage = (result: { success: boolean; error?: { issues: { message: s
 describe('profileFormSchema', () => {
   it('exige un nom et une adresse valide', () => {
     expect(
-      firstMessage(profileFormSchema.safeParse({ name: ' ', email: 'a@b.test', phone: '' })),
+      firstMessage(
+        profileFormSchema.safeParse({
+          name: ' ',
+          email: 'a@b.test',
+          phone: '',
+          agency_name: '',
+          address: '',
+        }),
+      ),
     ).toBe('profile:validation.required');
     expect(
-      firstMessage(profileFormSchema.safeParse({ name: 'Awa', email: 'awa', phone: '' })),
+      firstMessage(
+        profileFormSchema.safeParse({
+          name: 'Awa',
+          email: 'awa',
+          phone: '',
+          agency_name: '',
+          address: '',
+        }),
+      ),
     ).toBe('profile:validation.email');
   });
 });
 
 describe('toProfilePayload', () => {
-  const initial = { name: 'Awa', email: 'awa@example.test', phone: '690000000' };
+  const initial = {
+    name: 'Awa',
+    email: 'awa@example.test',
+    phone: '690000000',
+    agency_name: '',
+    address: '',
+  };
+
+  it('joint le nom et l’adresse de l’agence une fois renseignés', () => {
+    expect(toProfilePayload({ ...initial, agency_name: 'Agence Démo' }, initial)).toEqual({
+      agency_name: 'Agence Démo',
+    });
+  });
 
   it('n’envoie que les champs modifiés', () => {
     expect(toProfilePayload({ ...initial, name: 'Awa Diallo' }, initial)).toEqual({

@@ -14,7 +14,7 @@ function stripesFor(tone: PlaceholderTone, theme: Theme): [string, string] {
   const dark = theme.scheme === 'dark';
   switch (tone) {
     case 'primary':
-      return dark ? [theme.colors.primaryFixed, theme.colors.surfaceHigh] : ['#efeaff', '#e4dcff'];
+      return dark ? [theme.colors.primaryFixed, theme.colors.surfaceHigh] : ['#fff1e6', '#ffe2cc'];
     case 'blue':
       return dark
         ? [theme.colors.surfaceContainer, theme.colors.surfaceHigh]
@@ -65,7 +65,7 @@ export function ImagePlaceholder({
           height={height}
           colors={stripesFor(tone, theme)}
           band={8}
-          angle={135}
+          angle={45}
           radius={radius}
         />
       ) : null}

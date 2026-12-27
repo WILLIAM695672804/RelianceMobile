@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
 
 import { MIN_TOUCH_TARGET } from '@/core/responsive';
-import { useTheme, type Theme } from '@/core/theme';
-import { Icon, Screen, Text, TextAction, useReducedMotion, type IconName } from '@/shared/ui';
+import { BRAND_INK, useTheme, type Theme } from '@/core/theme';
+import { Icon, Logo, Screen, Text, TextAction, useReducedMotion, type IconName } from '@/shared/ui';
 
 interface Slide {
   icon: IconName;
@@ -74,7 +74,7 @@ export function OnboardingView({ onFinish, onSkip, initialIndex = 0 }: Onboardin
             width: 220,
             height: 220,
             borderRadius: 110,
-            backgroundColor: dark ? '#16161b' : '#2b2a36',
+            backgroundColor: BRAND_INK,
           }}
         />
         <Svg style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} width="100%" height="100%">
@@ -102,7 +102,6 @@ export function OnboardingView({ onFinish, onSkip, initialIndex = 0 }: Onboardin
             borderWidth: 1,
             borderColor: theme.colors.border,
             backgroundColor: theme.colors.surface,
-            boxShadow: '0px 20px 60px rgba(0, 0, 0, 0.18)',
             flexDirection: 'row',
             alignItems: 'center',
             gap: 12,
@@ -118,7 +117,7 @@ export function OnboardingView({ onFinish, onSkip, initialIndex = 0 }: Onboardin
               justifyContent: 'center',
             }}
           >
-            <Icon name={slide.icon} size={22} color="#ffffff" strokeWidth={2.2} />
+            <Icon name={slide.icon} size={22} color="#ffffff" />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text variant="labelStrong" numberOfLines={1}>
@@ -130,6 +129,9 @@ export function OnboardingView({ onFinish, onSkip, initialIndex = 0 }: Onboardin
           </View>
           <Icon name="chevronR" size={16} tone="muted" />
         </Animated.View>
+        <View style={{ position: 'absolute', top: 16, left: 24 }}>
+          <Logo size={40} />
+        </View>
         <View style={{ position: 'absolute', top: 12, right: 20 }}>
           <TextAction label={t('auth:access.onboarding.skip')} onPress={onSkip} tone="muted" />
         </View>
@@ -146,7 +148,11 @@ export function OnboardingView({ onFinish, onSkip, initialIndex = 0 }: Onboardin
         }}
       >
         <Animated.View style={{ opacity: fade }}>
-          <Text variant="eyebrow" tone="muted" style={{ marginBottom: 12 }}>
+          <Text
+            variant="caption"
+            tone="muted"
+            style={{ fontFamily: theme.fontFamily.bodySemiBold, fontSize: 11, marginBottom: 12 }}
+          >
             {t('auth:access.onboarding.eyebrow', { number: index + 1 })}
           </Text>
           <Text variant="headline" accessibilityRole="header">
@@ -202,7 +208,7 @@ export function OnboardingView({ onFinish, onSkip, initialIndex = 0 }: Onboardin
               opacity: pressed ? 0.85 : 1,
             })}
           >
-            <Icon name="arrowR" size={22} strokeWidth={2.2} color={theme.colors.background} />
+            <Icon name="arrowR" size={22} color={theme.colors.background} />
           </Pressable>
         </View>
       </View>

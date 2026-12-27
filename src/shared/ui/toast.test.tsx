@@ -42,7 +42,7 @@ describe('Toast', () => {
       />,
     );
     expect(screen.getByTestId('toast')).toHaveStyle({
-      borderLeftColor: '#ba1a1a',
+      borderLeftColor: '#c2410c',
       borderLeftWidth: 4,
     });
     expect(screen.getByText('12 s')).toBeOnTheScreen();

@@ -21,7 +21,7 @@ import {
 export interface DiagnosticReport {
   reference: string;
   phaseLabel: string;
-  technician: { name: string; color?: string };
+  technician: { name: string; color?: string; photo?: string | null };
   performedAt: string;
   findings: string;
   photos: readonly string[];
@@ -110,7 +110,12 @@ export function DiagnosticView({
       <View style={{ paddingHorizontal: 20, paddingTop: 16, gap: 18 }}>
         <Card padding={14}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Avatar name={report.technician.name} color={report.technician.color} size={44} />
+            <Avatar
+              name={report.technician.name}
+              uri={report.technician.photo}
+              color={report.technician.color}
+              size={44}
+            />
             <View style={{ flex: 1 }}>
               <Text variant="labelStrong">{report.technician.name}</Text>
               <Text variant="caption" tone="muted" style={{ fontSize: 11 }}>

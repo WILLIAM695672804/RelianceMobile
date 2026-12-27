@@ -5,6 +5,8 @@
 export interface TechSummary {
   id: string;
   name: string;
+  /** Photo de profil ; à défaut, les initiales. */
+  photo?: string | null;
   /** Métier principal (« Plomberie »). */
   skill: string;
   rating: number | null;
@@ -15,6 +17,8 @@ export interface TechSummary {
   etaMin: number | null;
   /** Tarif du diagnostic, en FCFA. */
   price: number | null;
+  /** Frais de transport, en FCFA. */
+  travelFee?: number | null;
   verified: boolean;
   /** Couleur de l'avatar ; à défaut, l'accent du thème. */
   color?: string;

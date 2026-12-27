@@ -63,6 +63,18 @@ npm start         # serveur Metro pour les lancements suivants
 
 Le dossier `android/` est généré (`npx expo prebuild`) et ignoré par git. Sur une machine à mémoire limitée, brider la compilation dans `android/gradle.properties` — `org.gradle.parallel=false`, `org.gradle.workers.max=2`, `kotlin.compiler.execution.strategy=in-process` — et lancer `taskset -c 0-1 ./gradlew app:assembleDebug -PreactNativeArchitectures=arm64-v8a`. Ces réglages sont perdus à chaque `prebuild --clean`.
 
+### APK de préproduction
+
+`bash scripts/compiler-preproduction.sh` produit `android/app/build/outputs/apk/release/app-release.apk`. Avec `EXPO_PUBLIC_ENV=staging` ou `production`, `app.config.ts` :
+
+- signe la version release avec la clé privée (`plugins/withReleaseSigning.js`) ;
+- ne retient que les architectures ARM ; l'APK ne s'installe donc pas sur un émulateur x86 ;
+- retire la permission `SYSTEM_ALERT_WINDOW`.
+
+La clé et ses mots de passe résident hors du dépôt, dans `~/.reliance-signature/` (autre emplacement : variable `RELIANCE_SIGNATURE`, chemin du fichier `signature.properties`). **Sauvegarder ce dossier** : sans cette clé, aucune mise à jour ne peut s'installer par-dessus une version déjà distribuée.
+
+Pour revenir ensuite à la version de développement, régénérer entièrement le projet natif : `npx expo prebuild --platform android --clean`.
+
 ## Adaptativité
 
 L'interface suit les conventions Android (Material 3) et s'ajuste à la fenêtre courante.
@@ -131,3 +143,22 @@ depuis le contrôle qualité ou le détail d'une demande ; le technicien peut an
 - [Feature `planning`](src/features/planning/README.md)
 - [Feature `agency`](src/features/agency/README.md)
 - [Feature `social`](src/features/social/README.md)
+
+## Itinéraires (OSRM)
+
+Le tracé et l'arrivée estimée viennent d'OSRM, moteur libre hébergé avec le serveur :
+`bash deploiement/osrm.sh preparer` puis `demarrer`, dans `RelianceBackend`, et `OSRM_URL` dans son `.env`.
+Aucune clé ni carte bancaire.
+
+## Google Maps (facultatif)
+
+La carte (`src/shared/ui/GeoMap.tsx`) emploie Google Maps si la version installée contient le module
+natif et si une clé figurait dans `.env` à la compilation ; sinon elle se replie sur MapLibre.
+
+1. Google Cloud, facturation active : activer « Maps SDK for Android » et « Routes API ».
+2. Clé de l'application, restreinte à « Maps SDK for Android » et aux couples identifiant + SHA-1
+   (`cm.reliance.mobile`, `cm.reliance.mobile.preprod`) : `GOOGLE_MAPS_ANDROID_API_KEY` dans `.env`.
+3. Clé du serveur, distincte, restreinte à « Routes API » et à l'adresse IP du serveur :
+   `GOOGLE_MAPS_SERVER_KEY` dans le `.env` de `RelianceBackend`.
+4. Recompiler. Ajouter la clé au `.env` sans recompiler interromprait les écrans à carte d'une version
+   qui contiendrait déjà le module sans la clé.

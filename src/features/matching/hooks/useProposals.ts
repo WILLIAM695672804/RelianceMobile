@@ -29,6 +29,8 @@ export function useActiveMission() {
   return useQuery({
     queryKey: matchingKeys.activeMission(),
     queryFn: () => fetchActiveMission(api),
+    // Relecture de secours, si le temps réel est coupé.
+    refetchInterval: 30_000,
   });
 }
 

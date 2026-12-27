@@ -24,8 +24,6 @@ export function toastColor(kind: ToastKind, theme: Theme): string {
       return theme.colors.success;
     case 'warning':
       return theme.colors.warning;
-    case 'error':
-      return theme.colors.danger;
     default:
       return theme.colors.primary;
   }
@@ -91,7 +89,7 @@ export function Toast({
           justifyContent: 'center',
         }}
       >
-        <Icon name={ICONS[kind]} size={16} strokeWidth={2.2} color={color} />
+        <Icon name={ICONS[kind]} size={16} color={color} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>

@@ -137,5 +137,7 @@ describe('ChatContainer', () => {
     await fireEvent.changeText(screen.getByLabelText('Message'), 'Bonjour');
     await user.press(screen.getByRole('button', { name: 'Envoyer' }));
     expect(await screen.findByText('L’envoi a échoué. Veuillez réessayer.')).toBeTruthy();
+    // Le texte refusé n'est pas perdu.
+    expect(screen.getByLabelText('Message')).toHaveDisplayValue('Bonjour');
   });
 });

@@ -18,7 +18,7 @@ export function VerifiedMark({ size = 18 }: { size?: number }) {
         justifyContent: 'center',
       }}
     >
-      <Icon name="check" size={Math.round(size * 0.6)} strokeWidth={3} tone="onPrimary" />
+      <Icon name="check" size={Math.round(size * 0.6)} tone="onPrimary" />
     </View>
   );
 }

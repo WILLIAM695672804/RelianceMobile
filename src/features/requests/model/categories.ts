@@ -1,10 +1,10 @@
-import type { IconName } from '@/shared/ui';
+import type { DomainName, IconName } from '@/shared/ui';
 
 /** Domaine d'intervention proposé au client (maquette `SERVICE_CATEGORIES`). */
 export interface ServiceCategory {
   slug: string;
   label: string;
   icon: IconName;
-  /** Teinte de la tuile ; à défaut, l'accent du thème. */
-  color?: string;
+  /** Dessin hexagonal du domaine ; à défaut, `icon` est logée dans l'écrou. */
+  domain?: DomainName;
 }

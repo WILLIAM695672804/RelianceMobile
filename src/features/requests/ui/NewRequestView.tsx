@@ -10,6 +10,7 @@ import {
   Button,
   Card,
   Field,
+  DomainIcon,
   Icon,
   GeoMap,
   type GeoPoint,
@@ -46,6 +47,8 @@ export interface RequestPlace {
   detail: string;
   /** Coordonnées du lieu, pour la carte. */
   coordinates?: GeoPoint;
+  /** Repère posé à la main sur la carte. */
+  picked?: boolean;
 }
 
 export interface NewRequestViewProps {
@@ -59,9 +62,16 @@ export interface NewRequestViewProps {
   submitting: boolean;
   formError?: string | null;
   onLocate: () => void;
-  onEditPlace?: () => void;
+  /** Situe une adresse saisie ; faux si elle est introuvable. Absente, seul le GPS est proposé. */
+  /** Repère posé sur la carte ; l'adresse saisie, si elle existe, lui sert de libellé. */
+  onPickPlace?: (point: { latitude: number; longitude: number }, address: string) => void;
+  onSearchPlace?: (address: string) => Promise<boolean>;
+  /** Échec de la dernière localisation, déjà traduit. */
+  placeError?: string | null;
+  /** Autorisation refusée : ouverture des réglages. */
+  onOpenSettings?: () => void;
   /** Ouvre la galerie ou l'appareil photo ; `null` si l'utilisateur renonce. */
-  onPickPhoto: () => Promise<UploadFile | null>;
+  onPickPhoto: (source: 'library' | 'camera') => Promise<UploadFile | null>;
   onSubmit: (values: NewRequestValues) => void;
   onBack: () => void;
 }
@@ -126,8 +136,18 @@ export function NewRequestView(props: NewRequestViewProps) {
     else props.onSubmit(values);
   };
 
-  const addPhoto = async () => {
-    const file = await props.onPickPhoto();
+  const [address, setAddress] = useState('');
+  const [searching, setSearching] = useState(false);
+  const searchPlace = async () => {
+    if (!props.onSearchPlace) return;
+    setSearching(true);
+    const found = await props.onSearchPlace(address);
+    setSearching(false);
+    if (found) setErrors((current) => ({ ...current, place: undefined }));
+  };
+
+  const addPhoto = async (source: 'library' | 'camera') => {
+    const file = await props.onPickPhoto(source);
     if (file) set('photos', [...values.photos, file].slice(0, MAX_PHOTOS));
   };
 
@@ -174,7 +194,6 @@ export function NewRequestView(props: NewRequestViewProps) {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {props.categories.map((item) => {
                 const selected = item.slug === values.categorySlug;
-                const color = item.color ?? theme.colors.primary;
                 return (
                   <Pressable
                     key={item.slug}
@@ -193,20 +212,17 @@ export function NewRequestView(props: NewRequestViewProps) {
                       backgroundColor: selected ? theme.colors.text : theme.colors.surface,
                     }}
                   >
-                    <View
-                      style={{
-                        width: 38,
-                        height: 38,
-                        borderRadius: 11,
-                        backgroundColor: selected ? theme.colors.primary : `${color}1A`,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Icon name={item.icon} size={20} color={selected ? '#ffffff' : color} />
-                    </View>
+                    <DomainIcon
+                      domain={item.domain}
+                      fallback={item.icon}
+                      size={52}
+                      color={selected ? theme.colors.background : undefined}
+                    />
                     <Text
                       variant="bodyStrong"
+                      numberOfLines={item.label.includes(' ') ? 2 : 1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
                       style={{
                         fontSize: 14,
                         color: selected ? theme.colors.background : theme.colors.text,
@@ -286,30 +302,41 @@ export function NewRequestView(props: NewRequestViewProps) {
                         justifyContent: 'center',
                       }}
                     >
-                      <Icon name="close" size={11} strokeWidth={2.5} color="#ffffff" />
+                      <Icon name="close" size={11} color="#ffffff" />
                     </View>
                   </Pressable>
                 ))}
-                {values.photos.length < MAX_PHOTOS ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('requests:create.addPhoto')}
-                    onPress={() => void addPhoto()}
-                    style={{
-                      width: 80,
-                      height: 80,
-                      borderRadius: 12,
-                      borderWidth: 1.5,
-                      borderStyle: 'dashed',
-                      borderColor: errors.photos ? theme.colors.danger : theme.colors.border,
-                      backgroundColor: theme.colors.surface,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Icon name="camera" size={24} tone="primary" />
-                  </Pressable>
-                ) : null}
+                {values.photos.length < MAX_PHOTOS
+                  ? (['camera', 'library'] as const).map((source) => (
+                      <Pressable
+                        key={source}
+                        accessibilityRole="button"
+                        accessibilityLabel={t(
+                          source === 'camera'
+                            ? 'requests:create.takePhoto'
+                            : 'requests:create.addPhoto',
+                        )}
+                        onPress={() => void addPhoto(source)}
+                        style={{
+                          width: 80,
+                          height: 80,
+                          borderRadius: 12,
+                          borderWidth: 1.5,
+                          borderStyle: 'dashed',
+                          borderColor: errors.photos ? theme.colors.danger : theme.colors.border,
+                          backgroundColor: theme.colors.surface,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Icon
+                          name={source === 'camera' ? 'camera' : 'image'}
+                          size={24}
+                          tone="primary"
+                        />
+                      </Pressable>
+                    ))
+                  : null}
               </View>
               {errors.photos ? (
                 <Text variant="caption" tone="danger">
@@ -327,10 +354,23 @@ export function NewRequestView(props: NewRequestViewProps) {
               <GeoMap
                 compact
                 // Recadrage à chaque nouvelle position retenue.
-                key={props.place?.coordinates ? `${props.place.coordinates.latitude}` : 'aucun'}
+                // Un repère posé au toucher ne déplace pas la carte.
+                key={
+                  props.place?.coordinates && !props.place.picked
+                    ? `${props.place.coordinates.latitude}`
+                    : 'aucun'
+                }
+                onPick={
+                  props.onPickPlace ? (point) => props.onPickPlace?.(point, address) : undefined
+                }
                 you={props.place?.coordinates ?? null}
               />
             </View>
+            {props.onPickPlace ? (
+              <Text variant="caption" tone="muted">
+                {t('requests:create.pickHint')}
+              </Text>
+            ) : null}
             <Card padding={14}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Icon name="pin" size={18} tone="primary" />
@@ -349,15 +389,37 @@ export function NewRequestView(props: NewRequestViewProps) {
                   ) : null}
                 </View>
                 <Button
-                  label={t(props.place ? 'requests:create.editPlace' : 'requests:create.locate')}
+                  label={t(props.place ? 'requests:create.relocate' : 'requests:create.locate')}
                   variant="soft"
                   size="sm"
                   loading={props.locating}
-                  onPress={props.place && props.onEditPlace ? props.onEditPlace : props.onLocate}
+                  onPress={props.onLocate}
                 />
               </View>
             </Card>
-            {errors.place ? (
+            {props.placeError ? (
+              <Banner tone="warning" message={props.placeError} onPress={props.onOpenSettings} />
+            ) : null}
+            {props.onSearchPlace ? (
+              <View style={{ gap: 8 }}>
+                <Field
+                  label={t('requests:create.manualAddress')}
+                  icon="search"
+                  value={address}
+                  onChangeText={setAddress}
+                  placeholder={t('requests:create.manualAddressPlaceholder')}
+                />
+                <Button
+                  label={t('requests:create.searchAddress')}
+                  variant="ghost"
+                  full
+                  loading={searching}
+                  disabled={address.trim() === '' || searching}
+                  onPress={() => void searchPlace()}
+                />
+              </View>
+            ) : null}
+            {errors.place && !props.place ? (
               <Text variant="caption" tone="danger">
                 {errors.place}
               </Text>

@@ -23,6 +23,7 @@ import { formatAmount, formatDate } from '@/shared/format';
 
 import {
   useAcceptQuote,
+  useAnswerCounter,
   useRejectQuote,
   useRequestQuotes,
   useSendQuote,
@@ -51,6 +52,7 @@ export function RequestQuotesScreen({
   const isTechnician = role === 'technicien';
   const quotes = useRequestQuotes(requestId);
   const sendQuote = useSendQuote();
+  const answer = useAnswerCounter();
   const acceptQuote = useAcceptQuote();
   const rejectQuote = useRejectQuote();
   const [pending, setPending] = useState<{ quote: Quote; decision: Decision } | null>(null);
@@ -68,6 +70,16 @@ export function RequestQuotesScreen({
     try {
       await sendQuote.mutateAsync(quote.id);
       setNotice(t('billing:quotes.sent'));
+    } catch (cause) {
+      setError(describeError(normalizeError(cause), t));
+    }
+  };
+
+  const answerCounter = async (quote: Quote, accept: boolean) => {
+    reset();
+    try {
+      await answer.mutateAsync({ quoteId: quote.id, accept });
+      setNotice(t(accept ? 'billing:negotiation.agreed' : 'billing:negotiation.kept'));
     } catch (cause) {
       setError(describeError(normalizeError(cause), t));
     }
@@ -134,6 +146,37 @@ export function RequestQuotesScreen({
               </Text>
             ))}
           </View>
+        ) : null}
+        {isTechnician && quote.status === 'countered' && quote.counter_amount != null ? (
+          <>
+            <Banner
+              tone="warning"
+              message={[
+                t('billing:negotiation.offer', { amount: formatAmount(quote.counter_amount) }),
+                quote.counter_message ? `« ${quote.counter_message} »` : null,
+              ]
+                .filter(Boolean)
+                .join('\n')}
+            />
+            <Button
+              label={t('billing:negotiation.agree', {
+                amount: formatAmount(quote.counter_amount),
+              })}
+              icon="check"
+              full
+              loading={answer.isPending && answer.variables.accept}
+              disabled={answer.isPending}
+              onPress={() => void answerCounter(quote, true)}
+            />
+            <Button
+              label={t('billing:negotiation.keep')}
+              variant="ghost"
+              full
+              loading={answer.isPending && !answer.variables.accept}
+              disabled={answer.isPending}
+              onPress={() => void answerCounter(quote, false)}
+            />
+          </>
         ) : null}
         {isTechnician && isQuoteSendable(quote.status) ? (
           <Button
@@ -204,7 +247,7 @@ export function RequestQuotesScreen({
           }
         </QueryGate>
       </View>
-      {isTechnician ? (
+      {isTechnician && !quotes.data?.some((quote) => quote.status === 'accepted') ? (
         <Section>
           <View style={{ paddingHorizontal: 20 }}>
             <QuoteEditorCard requestId={requestId} />

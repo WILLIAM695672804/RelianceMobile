@@ -7,6 +7,7 @@ export function toTechSummary(card: TechnicianCard): TechSummary {
   return {
     id: card.id,
     name: card.name,
+    photo: card.avatar_url,
     skill: skill?.category ?? skill?.name ?? '',
     rating: card.rating ?? null,
     jobs: card.num_reviews ?? null,

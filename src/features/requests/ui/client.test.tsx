@@ -1,4 +1,4 @@
-import { screen, userEvent } from '@testing-library/react-native';
+import { act, screen, userEvent } from '@testing-library/react-native';
 
 import { directoryTranslations, MapView, TechProfileView } from '@/features/directory';
 import { MatchingView, matchingTranslations } from '@/features/matching';
@@ -160,6 +160,47 @@ describe('MapView et TechProfileView', () => {
     expect(screen.getByRole('button', { name: 'Aïcha Nkoa' })).toBeSelected();
     await user.press(screen.getByRole('button', { name: 'Voir le profil · Aïcha Nkoa' }));
     expect(onViewProfile).toHaveBeenCalledWith(TECHS[1]);
+  });
+
+  it('met le panneau en plein écran pour la liste complète, puis le réduit pour dégager la carte', async () => {
+    // Le panneau anime sa hauteur (pilote JavaScript) : chaque animation est menée à son terme
+    // dans act(), avec des minuteurs simulés.
+    jest.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const presser = async (name: string) => {
+      await user.press(screen.getByRole('button', { name }));
+      await act(async () => {
+        jest.runAllTimers();
+      });
+    };
+    await renderWithProviders(
+      <MapView
+        technicians={TECHS}
+        searchLabel="Plombier près de Bastos"
+        onSearch={jest.fn()}
+        onViewProfile={jest.fn()}
+        withTabBar
+      />,
+      { translations },
+    );
+    // Position intermédiaire : rangée de fiches, sans liste verticale.
+    expect(screen.queryByTestId('liste-techniciens')).toBeNull();
+
+    await presser('Voir toute la liste');
+    expect(screen.getByTestId('liste-techniciens')).toBeOnTheScreen();
+    for (const tech of TECHS) {
+      expect(screen.getByRole('button', { name: tech.name })).toBeOnTheScreen();
+    }
+    expect(screen.getByRole('button', { name: 'Réduire la liste' })).toBeExpanded();
+
+    await presser('Réduire le panneau');
+    expect(screen.queryByRole('button', { name: TECHS[0]!.name })).toBeNull();
+    expect(screen.getByRole('header', { name: '5 techniciens proches' })).toBeOnTheScreen();
+
+    await presser('Afficher le panneau');
+    expect(screen.getByRole('button', { name: TECHS[0]!.name })).toBeOnTheScreen();
+    expect(screen.queryByTestId('liste-techniciens')).toBeNull();
+    jest.useRealTimers();
   });
 
   it('parcourt les onglets du profil et réserve', async () => {

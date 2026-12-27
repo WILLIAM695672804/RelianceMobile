@@ -214,8 +214,8 @@ Aucun événement ne définit `broadcastAs` : le nom diffusé est `App\Events\<C
 - `POST /position/update` ne respecte pas l'enveloppe `{ status, data }` : la réponse est `{ "status": "ok" }`.
 - `GET /position/technician` renvoie la position du technicien de la dernière proposition `pending` ou `accepted` du client, sans vérifier qu'une mission est en cours.
 - Le statut de la demande n'est pas repassé à `completed` lorsque la mission est achevée : seul `technician_jobs.status` l'est.
-- `Quote::isAcceptable()` autorise l'acceptation d'un devis `draft` : un brouillon jamais envoyé peut être accepté par le client qui en connaît l'identifiant. Le mobile ne présente que les devis `sent`.
-- `GET /requests/{requestId}/quotes` ne vérifie pas que l'appelant est le client ou le technicien de la demande.
+- ~~`Quote::isAcceptable()`~~ corrigé, voir § 7. Auparavant : acceptation possible d'un devis `draft` : un brouillon jamais envoyé peut être accepté par le client qui en connaît l'identifiant. Le mobile ne présente que les devis `sent`.
+- ~~`GET /requests/{requestId}/quotes`~~ corrigé, voir § 7. Auparavant : la route ne vérifiait pas que l'appelant est le client ou le technicien de la demande.
 - ~~`POST /invoices/{id}/pay` ne déclenche aucun mouvement financier~~ — corrigé, voir § 7.
 - `GET /notifications` ne passe par aucune ressource : les colonnes de la table (dont `user_id`) sont exposées telles quelles, et la pagination n'est pas enveloppée.
 - Deux défauts bloquaient la messagerie, corrigés dans `RelianceBackend` (commit `fix(social)`) : `MessageResource` sérialisait la relation `attachments` non chargée — la colonne JSON homonyme masquant de surcroît la relation — et `Conversation::lastMessage()` employait `latestOfMany()`, qui agrège `MAX(uuid)`, refusé par PostgreSQL.
@@ -234,7 +234,7 @@ Aucun événement ne définit `broadcastAs` : le nom diffusé est `App\Events\<C
 ## 7. Évolutions du contrat (correctifs serveur)
 
 - `POST /invoices/{id}/pay` débite le portefeuille du client (hold puis capture au profit du technicien). **402** `{ message }` si le solde est insuffisant : le mobile l'affiche (`normalizeError` : `validation` + message serveur).
-- `POST /quotes/{id}/accept` pose un hold sur la facture si le solde le permet ; la réponse porte `data.escrow` (`held` ou `insufficient_funds`). L'annulation du job le libère.
+- `POST /quotes/{id}/accept` accepte le devis, émet la facture et bloque son montant, de façon indissociable. **402** `{ message, data: { escrow: 'insufficient_funds', available, missing } }` si le solde ne suffit pas : le devis reste acceptable et rien n'est engagé. L'annulation du job libère les fonds.
 - `POST /auth/login` répond **403** `{ requires_email_verification: true, email }` tant que l'adresse n'est pas vérifiée (`emailNotVerified`) ; lien envoyé à l'inscription ; renvoi public : `POST /auth/email/resend { email }`.
 - `POST /jobs` et `POST /quotes` exigent une proposition acceptée du technicien appelant (**403** sinon) ; `POST /jobs` est idempotent par demande.
 - `POST /reviews` accepte `stage` (`pre` : demande `assigned`/`in_progress` ; `post` : `completed`, défaut) ; un avis par étape.
@@ -249,3 +249,28 @@ Aucun événement ne définit `broadcastAs` : le nom diffusé est `App\Events\<C
 - Envoi d'une pièce jointe (`POST /conversations/{id}/messages` avec `attachments[]`) et suppression d'un message qui en porte une : les deux répondaient **500** ; corrigé.
 - **Flux SSE** `GET /proposals/stream` : le jeton Sanctum n'est plus accepté dans l'URL. Obtenir d'abord un jeton éphémère par `POST /proposals/stream-token` (`{ token, expires_in: 60 }`), à usage unique, puis ouvrir `…/proposals/stream?token=…` ; le serveur ferme le flux après `SSE_MAX_SECONDS` (300 s), redemander un jeton avant chaque reconnexion.
 - **Temps réel** : le serveur WebSocket est désormais Laravel Reverb (protocole Pusher, mêmes clé et port 6001) : aucune modification côté mobile. En développement : `php artisan reverb:start --port=6001`.
+- **Connexion et inscription par Google et Apple** (OpenID Connect médié par le serveur, sans module natif) :
+  1. `GET /auth/social/providers` → `{ providers: ['google', 'apple'] }`, limité aux fournisseurs configurés ; le mobile masque les autres ;
+  2. `POST /auth/social/{provider}/start { scheme }` → `{ url, secret }` : le mobile conserve le secret et ouvre l'adresse dans le navigateur ;
+  3. le fournisseur rappelle le serveur, qui rouvre l'application sur `<schéma>://social?code=…` ou `?error=cancelled|failed|expired` ;
+  4. `POST /auth/social/exchange { code, secret, role?, two_factor_code? }` → **200** ou **201** `{ user, created }`. **409** `role_required` : aucun compte, type à choisir ; **403** `requires_2fa`, `disabled` ou `email_unverified` ; **401** : code 2FA erroné ; **410** : tentative expirée.
+- `PUT /auth/profile` accepte `agency_name` et `address` pour une agence. `user.meta.name_missing` signale un nom non transmis par le fournisseur.
+- **Création de compte retirée du mobile** : `POST /auth/register` n'est plus appelé ; « Créer un compte » ouvre `<site>/devenir-membre`. Les boutons Google et Apple sont gelés : `app/(auth)/login.tsx` ne transmet plus `social`.
+- `GET /proposals/my` : le mobile exploite désormais `created_at`, `request.client.name` et `request.photos` (écran de détail d'une demande entrante, `/proposals/[id]`).
+- `POST /auth/kyc/upload` : JPEG, PNG ou PDF, 5 Mo au plus, contrôlés avant l'envoi. Le selfie ne provient que de l'appareil photo.
+- **Pause de deux heures** : exception de planning de type indisponibilité ; elle suspend les nouvelles demandes.
+- **Fuseau des plannings** : défaut `Africa/Douala` au lieu de `UTC` (migration `2026_12_26_000002`), qui décalait les horaires d'une heure.
+- `POST /position/update` est émis au premier plan seulement, de « En route » à « Travaux en cours » : tous les 15 m et toutes les 30 s.
+- Sans autorisation de localisation, le géocodeur Android refuse aussi les adresses saisies : le client pose alors son repère sur la carte.
+- `GET /jobs/{id}/route?map=google|maplibre` (client ou technicien de la mission, **403** sinon) : `{ data: { provider, polyline, distance_meters, duration_seconds, computed_at } | null }`, seulement en statut `en_route`. Le serveur ne recalcule que si le technicien s'écarte de plus de 150 m du tracé ; le mobile déduit l'arrivée estimée de la position reçue. Deux moteurs, sans trafic :
+  - **OSRM** (`OSRM_URL`), prioritaire et gratuit : un calcul toutes les 15 s au plus par mission ; durée multipliée par `OSRM_DURATION_FACTOR` (2). La mention « © OpenStreetMap » est obligatoire ;
+  - **Google Routes** (`GOOGLE_MAPS_SERVER_KEY`), à défaut d'OSRM et seulement avec `map=google` : une fois par minute, six fois par mission et `GOOGLE_ROUTES_DAILY_LIMIT` (300) fois par jour au plus.
+- **Règlement d'une demande** (`settlement`, sur `GET /requests/{id}`, `/mission/active` et `/proposals/active-mission`) : `{ status: 'held' | 'unpaid' | 'paid', amount, invoice_id } | null`, nul sans devis accepté. `proposal_price` est le tarif transmis au technicien, `analysis.suggested_price` une estimation automatique ; seul le devis accepté est payé.
+- `PATCH /jobs/{id}/status` : `in_progress` (ou un passage direct à `completed`) exige un règlement `held` ou `paid`, sinon **422** `{ code: 'payment_not_secured' }`.
+- `GET /mission/active` et `GET /position/technician` acceptent `request_id`. Sans lui : mission attribuée, puis mission terminée à régler, puis proposition en attente. `job_status` est ajouté à la première.
+- `GET /holds` : `request_id` désigne la demande garantie. `POST /holds/{id}/capture` paie l'émetteur de la facture, quel que soit `payee_id`, et solde la facture. `POST /holds/{id}/release` répond **422** au client pour le séquestre d'une facture.
+- **Messagerie** : diffusion après validation en base, sans effet sur l'envoi en cas de panne ; une notification `{ type: 'message', conversation_id }` par série de messages non lus.
+- **Canaux privés** : les identifiants étaient comparés comme des entiers, ce qui ouvrait certains canaux personnels à d'autres comptes. Corrigé.
+- **Transport** : tarif du technicien (`travel_fee`, exposé au rapprochement et au profil), figé par `POST /requests/{id}/select-technician` (**402** `{ data: { travel_fee, missing } }` si le solde est insuffisant). `POST /proposals/{id}/accept` le bloque chez le client ; si le solde a baissé entre-temps, **422**, la proposition reste en attente et le client est notifié (`travel_unfunded`). Il est versé au début des travaux, ou si la mission est annulée par le client après le départ du technicien, ou par le technicien sur place après un devis refusé ou négocié ; sinon il est rendu. `travel` : `{ status: 'due' | 'held' | 'paid' | 'refunded', amount } | null` sur les mêmes réponses que `settlement`.
+- **Négociation** : `POST /quotes/{id}/negotiate { amount, message? }` (client, montant inférieur au devis) → `countered` ; `POST /quotes/{id}/answer-counter { accept }` (technicien) → le devis redevient `sent`, au montant proposé ou inchangé ; le client l'accepte ensuite. Envoyer un nouveau devis remplace le précédent (`superseded`). Seul un devis `sent` s'accepte ; un seul devis accepté par demande. Devis lisibles par les seules parties (**403** sinon). `quote` résume le dernier devis sur `/mission/active` et `/proposals/active-mission`.
+- `POST /requests/{id}/cancel { reason? }` (client) → `{ data: { status, travel_paid } }` ; **422** une fois les travaux commencés.

@@ -8,7 +8,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 
-import { MAX_FONT_SCALE, MIN_TOUCH_TARGET } from '@/core/responsive';
+import { MAX_FONT_SCALE, MIN_TOUCH_TARGET, useResponsive } from '@/core/responsive';
 import { useTheme } from '@/core/theme';
 
 import { Icon, type IconName } from './Icon';
@@ -25,6 +25,8 @@ export interface FieldProps {
   secure?: boolean;
   /** Message d'erreur affiché sous le champ. */
   error?: string;
+  /** Fond grisé des écrans d'accès. */
+  filled?: boolean;
   keyboardType?: KeyboardTypeOptions;
   autoComplete?: TextInputProps['autoComplete'];
   autoCapitalize?: TextInputProps['autoCapitalize'];
@@ -52,35 +54,37 @@ export function Field({
   multiline = false,
   hint,
   maxLength,
+  filled = false,
   testID,
 }: FieldProps) {
   const theme = useTheme();
+  const { typeScale } = useResponsive();
   const { t } = useTranslation();
   const [revealed, setRevealed] = useState(false);
   const hidden = secure && !revealed;
 
   return (
     <View style={{ gap: 6 }}>
-      <Text variant="caption" tone="muted" style={{ letterSpacing: 0.2 }}>
+      <Text variant="caption" tone="muted" style={{ fontFamily: theme.fontFamily.bodySemiBold }}>
         {label}
       </Text>
       <View
         style={{
           flexDirection: 'row',
           alignItems: multiline ? 'flex-start' : 'center',
-          gap: 10,
+          gap: 12,
           height: multiline ? undefined : 52,
           minHeight: multiline ? 120 : undefined,
           paddingVertical: multiline ? 14 : 0,
-          paddingLeft: 14,
-          paddingRight: secure ? 2 : 14,
+          paddingLeft: 16,
+          paddingRight: secure ? 2 : 16,
           borderRadius: theme.radius.tile,
-          borderWidth: 1,
+          borderWidth: 1.5,
           borderColor: error ? theme.colors.danger : theme.colors.border,
-          backgroundColor: theme.colors.surface,
+          backgroundColor: filled ? theme.colors.surfaceMuted : theme.colors.surface,
         }}
       >
-        {icon ? <Icon name={icon} size={18} tone="muted" /> : null}
+        {icon ? <Icon name={icon} size={20} /> : null}
         <View
           style={{
             flex: 1,
@@ -120,9 +124,9 @@ export function Field({
             style={{
               flex: 1,
               padding: 0,
-              lineHeight: multiline ? 22 : undefined,
+              lineHeight: multiline ? 22 * typeScale : undefined,
               fontFamily: theme.fontFamily.body,
-              fontSize: 15,
+              fontSize: 15 * typeScale,
               color: theme.colors.text,
             }}
           />
@@ -141,7 +145,7 @@ export function Field({
               justifyContent: 'center',
             }}
           >
-            <Icon name="eye" size={18} tone={revealed ? 'primary' : 'muted'} />
+            <Icon name="eye" size={20} tone={revealed ? 'primary' : 'default'} />
           </Pressable>
         ) : null}
       </View>

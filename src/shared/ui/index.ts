@@ -1,11 +1,21 @@
-/** Primitives du système Clean Lavender (spécification du 15/11/2026, § 3.2). */
+/** Primitives du système graphique (spécification du 15/11/2026, § 3.2 ; charte orange du 23/12/2026). */
 export { Avatar, initialsOf, type AvatarProps } from './Avatar';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
 export { Fab, type FabProps } from './Fab';
 export { Field, type FieldProps } from './Field';
-export { Icon, strokeFor, type IconName, type IconProps, type IconTone } from './Icon';
-export { ICON_NAMES, ICON_SHAPES, type Shape } from './icons';
+export { Icon, type IconName, type IconProps, type IconTone } from './Icon';
+export { ICON_NAMES, ICON_SHAPES } from './icons';
+export {
+  BrandLoader,
+  BrandSplash,
+  DomainIcon,
+  HeaderPattern,
+  Logo,
+  LogoMark,
+  SPLASH_DURATION,
+} from './Brand';
+export { type DomainName } from './brandShapes';
 export {
   ImagePlaceholder,
   type ImagePlaceholderProps,
@@ -43,7 +53,13 @@ export { Segmented, type SegmentedProps } from './Segmented';
 export { Stars } from './Stars';
 export { DetailHeader, type DetailHeaderProps } from './DetailHeader';
 export { SectionLabel } from './SectionLabel';
-export { CheckRow, RadioRow, type CheckRowProps, type RadioRowProps } from './ChoiceRows';
+export {
+  CheckRow,
+  RadioMark,
+  RadioRow,
+  type CheckRowProps,
+  type RadioRowProps,
+} from './ChoiceRows';
 export { QueryGate, type GateQuery, type QueryGateProps } from './QueryGate';
 export { ListRow, type ListRowProps } from './ListRow';
 export { ConfirmSheet, type ConfirmSheetProps } from './ConfirmSheet';
@@ -53,6 +69,7 @@ export {
   circlePolygon,
   DEFAULT_CENTER,
   GeoMap,
+  googleMapsReady,
   MAP_STYLE_URL,
   clusterPins,
   type PinCluster,
@@ -61,3 +78,6 @@ export {
   type GeoPin,
   type GeoPoint,
 } from './GeoMap';
+export { StackedAmount, type StackedAmountProps } from './StackedAmount';
+export { Amount, type AmountProps } from './Amount';
+export { Toggle } from './Toggle';

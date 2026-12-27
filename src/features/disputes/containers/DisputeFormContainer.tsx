@@ -70,6 +70,7 @@ export function DisputeFormContainer(props: DisputeFormContainerProps) {
     <DisputeView
       mission={{
         technicianName: request.data?.counterpart?.name ?? '',
+        photo: request.data?.counterpart?.avatar_url,
         detail: request.data?.title ?? '',
         reference: `#${props.requestId.slice(0, 8).toUpperCase()}`,
         held: hold?.amount ?? null,

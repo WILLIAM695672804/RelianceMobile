@@ -21,9 +21,11 @@ export function toConversationSummary(
   selfId: string | null,
   fallbackTitle: string,
 ): ConversationSummary {
+  const contact = chatContact(conversation, selfId, { fallback: fallbackTitle, context: '' });
   return {
     id: conversation.id,
-    name: chatContact(conversation, selfId, { fallback: fallbackTitle, context: '' }).name,
+    name: contact.name,
+    photo: contact.photo,
     last: conversation.last_message?.body ?? '',
     time: shortWhen(conversation.last_message?.created_at ?? conversation.created_at),
     unread: conversation.unread_count ?? 0,

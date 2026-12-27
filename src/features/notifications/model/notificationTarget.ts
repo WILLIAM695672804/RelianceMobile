@@ -6,8 +6,12 @@ export type NotificationTarget =
   | { kind: 'conversation'; id: string }
   | { kind: 'request'; id: string }
   | { kind: 'mission' }
-  | { kind: 'proposals' }
+  | { kind: 'quotes'; id: string }
+  | { kind: 'proposal'; id: string }
   | { kind: 'wallet' };
+
+/** Réponse attendue sur un devis : l'écran des devis s'ouvre directement. */
+const QUOTE_TYPES = new Set(['quote_received', 'quote_rejected', 'quote_countered']);
 
 function idOf(notification: AppNotification, key: string): string | null {
   const value = notification.payload?.[key];
@@ -28,10 +32,14 @@ export function notificationTarget(
   const category = categoryOf(notification);
   if (category === 'finance') return { kind: 'wallet' };
 
-  // Une proposition reçue par le technicien se traite depuis son accueil.
-  if (role === 'technicien' && idOf(notification, 'proposal_id')) return { kind: 'proposals' };
+  const proposalId = idOf(notification, 'proposal_id');
+  if (role === 'technicien' && proposalId) return { kind: 'proposal', id: proposalId };
 
   const requestId = idOf(notification, 'request_id');
+  const type = notification.payload?.type;
+  if (requestId && typeof type === 'string' && QUOTE_TYPES.has(type)) {
+    return { kind: 'quotes', id: requestId };
+  }
   if (role === 'client' && requestId) return { kind: 'request', id: requestId };
   if (role === 'technicien' && (requestId || idOf(notification, 'job_id'))) {
     return { kind: 'mission' };

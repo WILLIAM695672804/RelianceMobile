@@ -8,6 +8,8 @@ export const PROFILE_HREF: Record<ProfileDestination, Href> = {
   password: '/password',
   locations: '/locations',
   planning: '/planning',
+  requests: '/requests',
+  missions: '/jobs',
   appointments: '/appointments',
   invoices: '/invoices',
   wallet: '/wallet',

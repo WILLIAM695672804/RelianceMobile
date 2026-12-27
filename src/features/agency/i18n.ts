@@ -12,6 +12,10 @@ const fr = {
     technician: 'Technicien',
   },
   board: {
+    assignments: 'Affectations',
+    liveStatus: 'Statut en direct',
+    manage: 'Gérer',
+    estimateUnit: 'FCFA est.',
     eyebrow: 'Agence · Yaoundé',
     toAssign: 'À distribuer',
     urgent: 'URGENT',
@@ -22,6 +26,9 @@ const fr = {
   },
   crew: {
     title: 'Équipe',
+    count_one: '{{count}} technicien',
+    count_other: '{{count}} techniciens',
+    search: 'Rechercher un technicien',
     add: 'Ajouter un technicien',
     filters: { all: 'Tous', online: 'En ligne', kyc: 'KYC à faire' },
     jobs_one: '{{count}} mission',
@@ -108,6 +115,10 @@ const en: typeof fr = {
     technician: 'Technician',
   },
   board: {
+    assignments: 'Assignments',
+    liveStatus: 'Live status',
+    manage: 'Manage',
+    estimateUnit: 'FCFA est.',
     eyebrow: 'Agency · Yaoundé',
     toAssign: 'To assign',
     urgent: 'URGENT',
@@ -118,6 +129,9 @@ const en: typeof fr = {
   },
   crew: {
     title: 'Team',
+    count_one: '{{count}} technician',
+    count_other: '{{count}} technicians',
+    search: 'Search for a technician',
     add: 'Add a technician',
     filters: { all: 'All', online: 'Online', kyc: 'KYC pending' },
     jobs_one: '{{count}} job',

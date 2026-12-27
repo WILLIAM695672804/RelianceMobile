@@ -7,9 +7,7 @@ import { apiUserSchema, toSessionUser, type ApiUser, type SessionUser } from '@/
 import {
   loginResponseSchema,
   messageResponseSchema,
-  registerResponseSchema,
   twoFactorSetupSchema,
-  type RegisterPayload,
 } from '../schemas/authSchemas';
 
 export interface LoginPayload {
@@ -17,6 +15,8 @@ export interface LoginPayload {
   password: string;
   /** Code TOTP, requis lorsque la 2FA est active. */
   code?: string;
+  /** « Rester connecté » ; vrai par défaut. */
+  remember?: boolean;
 }
 
 export interface ResetPasswordPayload {
@@ -36,21 +36,12 @@ const postMessage = async (client: AxiosInstance, url: string, body?: object): P
 };
 
 /**
- * `POST /auth/login` : ouvre la session (cookie) et renvoie l'utilisateur. `remember` fait poser
- * le cookie « se souvenir de moi » : une seule connexion suffit jusqu'à la déconnexion.
+ * `POST /auth/login` : ouvre la session (cookie) et renvoie l'utilisateur. `remember` (vrai
+ * par défaut) fait poser le cookie « se souvenir de moi » : une seule connexion suffit.
  */
 export async function login(client: AxiosInstance, payload: LoginPayload): Promise<SessionUser> {
-  const { data } = await client.post('/auth/login', { ...payload, remember: true });
+  const { data } = await client.post('/auth/login', { remember: true, ...payload });
   return toSessionUser(parseResponse(loginResponseSchema, data).user);
-}
-
-/** `POST /auth/register` : crée le compte et ouvre la session. */
-export async function register(
-  client: AxiosInstance,
-  payload: RegisterPayload,
-): Promise<SessionUser> {
-  const { data } = await client.post('/auth/register', payload);
-  return toSessionUser(parseResponse(registerResponseSchema, data).user);
 }
 
 /** `GET /auth/me` : utilisateur complet (écran compte, état 2FA). */

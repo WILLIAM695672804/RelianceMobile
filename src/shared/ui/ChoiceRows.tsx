@@ -5,6 +5,29 @@ import { useTheme } from '@/core/theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
+/** Rond d'un choix unique, vide ou coché. */
+export function RadioMark({ selected, color }: { selected: boolean; color?: string }) {
+  const theme = useTheme();
+  const accent = color ?? theme.colors.primary;
+  return (
+    <View
+      style={{
+        width: 18,
+        height: 18,
+        borderRadius: 9,
+        borderWidth: 2,
+        borderColor: selected ? accent : theme.colors.border,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {selected ? (
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: accent }} />
+      ) : null}
+    </View>
+  );
+}
+
 export interface RadioRowProps {
   label: string;
   hint?: string;
@@ -31,7 +54,7 @@ export function RadioRow({ label, hint, icon, selected, onPress, color }: RadioR
         alignItems: 'center',
         gap: 12,
         padding: 14,
-        borderRadius: 12,
+        borderRadius: 20,
         borderWidth: 1,
         borderColor: selected ? accent : theme.colors.border,
         backgroundColor: selected ? `${accent}0D` : theme.colors.surface,
@@ -59,21 +82,7 @@ export function RadioRow({ label, hint, icon, selected, onPress, color }: RadioR
           </Text>
         ) : null}
       </View>
-      <View
-        style={{
-          width: 18,
-          height: 18,
-          borderRadius: 9,
-          borderWidth: 2,
-          borderColor: selected ? accent : theme.colors.border,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {selected ? (
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: accent }} />
-        ) : null}
-      </View>
+      <RadioMark selected={selected} color={accent} />
     </Pressable>
   );
 }
@@ -121,7 +130,7 @@ export function CheckRow({ label, hint, checked, onPress, color, divider = false
           justifyContent: 'center',
         }}
       >
-        {checked ? <Icon name="check" size={15} strokeWidth={3} color="#ffffff" /> : null}
+        {checked ? <Icon name="check" size={15} color="#ffffff" /> : null}
       </View>
       <View style={{ flex: 1 }}>
         <Text variant="label" style={{ color: theme.colors.text }}>

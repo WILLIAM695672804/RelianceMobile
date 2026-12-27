@@ -37,6 +37,8 @@ export interface RadarViewProps {
   respondingId?: string | null;
   onAccept: (proposal: RadarProposal) => void;
   onRefuse: (proposal: RadarProposal) => void;
+  /** Détail complet de la demande. */
+  onOpen?: (proposal: RadarProposal) => void;
   onBack: () => void;
 }
 
@@ -205,6 +207,15 @@ export function RadarView(props: RadarViewProps) {
               >
                 {formatAmount(active.price)}
               </Text>
+              {props.onOpen ? (
+                <Button
+                  label={t('matching:radar.details')}
+                  variant="soft"
+                  size="md"
+                  full
+                  onPress={() => props.onOpen?.(active)}
+                />
+              ) : null}
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
                 <Button
                   label={t('matching:radar.refuse')}

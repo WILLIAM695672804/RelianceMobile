@@ -7,7 +7,12 @@ import { createLanguagePreference, resolveLanguage } from '@/core/i18n';
 import { startConnectivitySync } from '@/core/offline';
 import { createMmkvStore } from '@/core/storage';
 import { agencyTranslations } from '@/features/agency';
-import { authTranslations, createOnboardingFlag } from '@/features/auth';
+import {
+  authTranslations,
+  createOnboardingFlag,
+  createSocialAttemptStore,
+  type SocialAuthDeps,
+} from '@/features/auth';
 import { billingTranslations } from '@/features/billing';
 import { legalTranslations } from '@/features/legal';
 import { chatTranslations } from '@/features/chat';
@@ -26,14 +31,24 @@ import { reviewsTranslations } from '@/features/reviews';
 import { walletTranslations } from '@/features/wallet';
 
 import { createServices } from './createServices';
+import { applySavedTheme } from './themePreference';
 
 startConnectivitySync();
+applySavedTheme();
 
 /** Langue choisie dans les paramètres ; stockage distinct, conservé à la déconnexion. */
 export const languagePreference = createLanguagePreference(createMmkvStore('reliance.preferences'));
 
 /** Fil d'accueil : vu une fois pour toutes, dans le même stockage que la langue. */
 export const onboardingFlag = createOnboardingFlag(createMmkvStore('reliance.preferences'));
+
+const { scheme } = Constants.expoConfig ?? {};
+
+/** Connexion par Google et Apple : tentative en cours et schéma des liens de retour. */
+export const socialAuth: SocialAuthDeps = {
+  attempts: createSocialAttemptStore(createMmkvStore('reliance.preferences')),
+  scheme: (Array.isArray(scheme) ? scheme[0] : scheme) ?? 'reliance',
+};
 
 /** Historique des recherches de l'annuaire, dans le stockage des préférences. */
 export const searchHistory = createSearchHistory(createMmkvStore('reliance.preferences'));

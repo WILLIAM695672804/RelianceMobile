@@ -23,6 +23,35 @@ export const MAX_PHOTOS = 5;
 /** Statut connu, ou valeur inconnue tolérée si le backend enrichit l'énumération. */
 const statusSchema = z.enum(REQUEST_STATUSES).or(z.string());
 
+/** Règlement du devis accepté ; absent des réponses d'un serveur antérieur au 27 décembre 2026. */
+export const settlementSchema = z
+  .object({
+    status: z.enum(['held', 'unpaid', 'paid']),
+    amount: decimalSchema,
+    invoice_id: z.string(),
+  })
+  .nullish();
+export type Settlement = z.infer<typeof settlementSchema>;
+
+/** Frais de transport : dus, bloqués, versés au technicien ou rendus au client. */
+export const travelSchema = z
+  .object({ status: z.enum(['due', 'held', 'paid', 'refunded']), amount: decimalSchema })
+  .nullish();
+
+/** Dernier devis transmis, avec la contre-proposition éventuelle du client. */
+export const quoteSummarySchema = z
+  .object({
+    id: z.string(),
+    status: z.string(),
+    total_amount: decimalSchema,
+    counter_amount: decimalSchema.nullish(),
+  })
+  .nullish();
+
+export const cancellationResponseSchema = z.object({
+  data: z.object({ travel_paid: z.boolean() }),
+});
+
 /** Demande d'intervention (`ClientRequestResource`) ; les champs non affichés sont écartés. */
 export const requestSchema = z.object({
   id: z.string(),
@@ -44,8 +73,14 @@ export const requestSchema = z.object({
       suggested_price: decimalSchema.nullish(),
     })
     .nullish(),
+  /** Tarif transmis au technicien. */
+  proposal_price: decimalSchema.nullish(),
+  settlement: settlementSchema,
+  travel: travelSchema,
   proposals_count: z.number().nullish(),
-  counterpart: z.object({ id: z.string(), name: z.string() }).nullish(),
+  counterpart: z
+    .object({ id: z.string(), name: z.string(), avatar_url: z.string().nullish() })
+    .nullish(),
   created_at: z.string(),
 });
 export type ServiceRequest = z.infer<typeof requestSchema>;

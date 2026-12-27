@@ -5,13 +5,17 @@ import type { UploadFile } from '@/core/api';
 export type ImageSource = 'library' | 'camera';
 
 export type PickImageResult =
-  { status: 'picked'; file: UploadFile } | { status: 'canceled' } | { status: 'denied' };
+  | { status: 'picked'; file: UploadFile; size?: number }
+  | { status: 'canceled' }
+  | { status: 'denied' };
 
 export interface PickImageOptions {
   /** Recadrage proposé après la sélection. */
   allowsEditing?: boolean;
   /** Proportions du recadrage (Android). */
   aspect?: [number, number];
+  /** Objectif frontal (selfie) ; certains appareils ignorent ce souhait. */
+  frontCamera?: boolean;
   /** Compression, de 0 à 1. */
   quality?: number;
 }
@@ -56,7 +60,10 @@ export async function pickImage(
     allowsEditing: options.allowsEditing ?? false,
     aspect: options.aspect,
     quality: options.quality ?? 0.8,
+    ...(options.frontCamera ? { cameraType: ImagePicker.CameraType.front } : {}),
   });
   const asset = result.canceled ? undefined : result.assets[0];
-  return asset ? { status: 'picked', file: toUploadFile(asset) } : { status: 'canceled' };
+  return asset
+    ? { status: 'picked', file: toUploadFile(asset), size: asset.fileSize }
+    : { status: 'canceled' };
 }

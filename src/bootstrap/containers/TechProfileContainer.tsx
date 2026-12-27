@@ -14,6 +14,7 @@ export function toTechProfile(profile: TechnicianProfile): TechProfile {
   return {
     id: profile.id,
     name: profile.name,
+    photo: profile.avatar_url,
     skill: skill?.category ?? skill?.name ?? '',
     rating: profile.rating ?? null,
     jobs: profile.num_reviews ?? null,
@@ -41,6 +42,7 @@ export function toTechReviews(profile: TechnicianProfile, anonymous: string): Te
   return profile.recent_reviews.map((review) => ({
     id: String(review.id),
     author: review.reviewer?.name ?? anonymous,
+    photo: review.reviewer?.avatar_url,
     rating: review.rating,
     text: review.comment ?? '',
     when: '',

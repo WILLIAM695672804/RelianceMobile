@@ -2,15 +2,18 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { describeError, normalizeError } from '@/core/errors';
+import { useNow } from '@/shared/hooks';
 import { QueryGate, useToast } from '@/shared/ui';
 
 import {
   useCalendar,
   useCreateException,
+  useDeleteException,
   useCreateTimeSlot,
   useDeleteTimeSlot,
 } from '../hooks/usePlanning';
 import { exceptionFormSchema, toExceptionPayload, type Calendar } from '../schemas/planningSchemas';
+import { currentPause, pausePayload } from '../model/pause';
 import {
   AvailabilityView,
   BlockAgendaView,
@@ -137,6 +140,9 @@ export function PlanningWeekContainer(props: PlanningWeekContainerProps) {
           <PlanningWeekView
             weekLabel={`${format(monday)} – ${format(sunday)}`}
             dayLabels={[1, 2, 3, 4, 5, 6, 0].map((day) => t(`planning:days.${day}`).slice(0, 3))}
+            dayNumbers={[0, 1, 2, 3, 4, 5, 6].map((day) =>
+              new Date(monday.getTime() + day * DAY_MS).getDate(),
+            )}
             todayIndex={todayIndex}
             stats={[
               {
@@ -247,6 +253,19 @@ export function AvailabilityContainer({ onBack }: AvailabilityContainerProps) {
   const createSlot = useCreateTimeSlot();
   const deleteSlot = useDeleteTimeSlot();
   const [saving, setSaving] = useState(false);
+  const createException = useCreateException();
+  const deleteException = useDeleteException();
+  const now = useNow(60_000);
+  const pause = currentPause(calendar.data?.exceptions ?? [], new Date(now));
+
+  const togglePause = async (active: boolean) => {
+    try {
+      if (active) await createException.mutateAsync(pausePayload(new Date()));
+      else if (pause) await deleteException.mutateAsync(pause.id);
+    } catch (error) {
+      toast.show({ kind: 'error', title: describeError(normalizeError(error), t) });
+    }
+  };
 
   const save = async (values: AvailabilityValues) => {
     const data = calendar.data;
@@ -287,6 +306,11 @@ export function AvailabilityContainer({ onBack }: AvailabilityContainerProps) {
             urgent: false,
           }}
           weeklyOnly
+          pause={{
+            until: pause?.until ?? null,
+            pending: createException.isPending || deleteException.isPending,
+            onToggle: (active) => void togglePause(active),
+          }}
           saving={saving}
           onBack={onBack}
           onSave={(values) => void save(values)}

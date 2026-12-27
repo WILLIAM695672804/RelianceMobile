@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { useResponsive } from '@/core/responsive';
 import { useTheme } from '@/core/theme';
-import { formatAmount, formatDistance } from '@/shared/format';
+import { formatNumber, formatDistance } from '@/shared/format';
 import {
   Avatar,
   Button,
@@ -15,11 +16,13 @@ import {
   Section,
   Text,
   TextAction,
+  StackedAmount,
 } from '@/shared/ui';
 
 export interface IncomingRequest {
   id: string;
   client: string;
+  photo?: string | null;
   category: string;
   when: string;
   distanceKm: number | null;
@@ -36,6 +39,8 @@ export interface AgendaSlot {
 }
 
 export interface TechHomeViewProps {
+  /** Photo de profil ; à défaut, les initiales. */
+  photo?: string | null;
   firstName: string;
   online: boolean;
   today: { earnings: number; missions: number; rating: string; time: string };
@@ -47,12 +52,16 @@ export interface TechHomeViewProps {
   agenda: readonly AgendaSlot[];
   respondingId?: string | null;
   onNotifications: () => void;
+  /** Ouvre le détail d'une demande reçue. */
+  onOpenRequest: (request: IncomingRequest) => void;
   onAccept: (request: IncomingRequest) => void;
   onDecline: (request: IncomingRequest) => void;
   onOpenSlot?: (slot: AgendaSlot) => void;
   onPlanning?: () => void;
   /** Radar en direct des propositions. */
   onRadar?: () => void;
+  /** Suivi miniature de la mission en cours. */
+  tracker?: ReactNode;
 }
 
 /** Accueil technicien (maquette `TechHomeScreen`), présentation pure. */
@@ -74,7 +83,7 @@ export function TechHomeView(props: TechHomeViewProps) {
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Avatar name={props.firstName} size={42} />
+          <Avatar name={props.firstName} uri={props.photo} size={42} />
           <View>
             <Text variant="caption" tone="muted" style={{ fontFamily: theme.fontFamily.body }}>
               {t('missions:techHome.hello')}
@@ -131,7 +140,10 @@ export function TechHomeView(props: TechHomeViewProps) {
             variant="display"
             style={{ color: '#ffffff', marginTop: 4, fontSize: 34, lineHeight: 38 }}
           >
-            {formatAmount(props.today.earnings)}
+            {formatNumber(props.today.earnings)}
+            <Text variant="section" style={{ color: 'rgba(255, 255, 255, 0.7)' }}>
+              {'\u00a0\u00a0FCFA'}
+            </Text>
           </Text>
           <View style={{ flexDirection: 'row', marginTop: 16, gap: 8 }}>
             {[
@@ -155,13 +167,24 @@ export function TechHomeView(props: TechHomeViewProps) {
         </View>
       </View>
 
+      {props.tracker ? (
+        <Section title={t('missions:tracker.title')}>
+          <View style={{ paddingHorizontal: gutter }}>{props.tracker}</View>
+        </Section>
+      ) : null}
+
       <Section
         title={t('missions:techHome.incoming', { count: props.incoming.length })}
         action={
           props.onRadar ? (
             <TextAction label={t('missions:techHome.radar')} onPress={props.onRadar} />
           ) : props.incoming.length > 0 ? (
-            <Pill label={t('missions:techHome.respondQuickly')} tone="warning" size="sm" />
+            <Pill
+              label={t('missions:techHome.respondQuickly')}
+              tone="warning"
+              size="sm"
+              icon="clock"
+            />
           ) : undefined
         }
       >
@@ -175,37 +198,45 @@ export function TechHomeView(props: TechHomeViewProps) {
           ) : (
             props.incoming.map((request) => (
               <Card key={request.id} padding={0}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
-                  <Avatar name={request.client} size={36} color="#888888" />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text variant="labelStrong" numberOfLines={1}>
-                      {request.client}
-                    </Text>
-                    <Text variant="caption" tone="muted" style={{ fontSize: 11 }}>
-                      {request.category} · {request.when}
-                    </Text>
-                  </View>
-                  {request.price != null ? (
-                    <Text variant="bodyStrong" style={{ fontFamily: theme.fontFamily.display }}>
-                      {formatAmount(request.price)}
-                    </Text>
-                  ) : null}
-                </View>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    gap: 14,
-                    paddingHorizontal: 14,
-                    paddingBottom: 10,
-                  }}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('missions:techHome.openRequest', { title: request.client })}
+                  onPress={() => props.onOpenRequest(request)}
+                  style={({ pressed }) => ({
+                    backgroundColor: pressed ? theme.colors.surfaceMuted : 'transparent',
+                  })}
                 >
-                  {request.distanceKm != null ? (
-                    <Fact icon="pin" label={formatDistance(request.distanceKm)} />
-                  ) : null}
-                  {request.etaMin != null ? (
-                    <Fact icon="clock" label={`${request.etaMin} min`} />
-                  ) : null}
-                </View>
+                  <View
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}
+                  >
+                    <Avatar name={request.client} uri={request.photo} size={36} color="#888888" />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text variant="labelStrong" numberOfLines={1}>
+                        {request.client}
+                      </Text>
+                      <Text variant="caption" tone="muted" style={{ fontSize: 11 }}>
+                        {[request.category, request.when].filter(Boolean).join(' · ')}
+                      </Text>
+                    </View>
+                    {request.price != null ? <StackedAmount value={request.price} /> : null}
+                    <Icon name="chevronR" size={14} tone="muted" />
+                  </View>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      gap: 14,
+                      paddingHorizontal: 14,
+                      paddingBottom: 10,
+                    }}
+                  >
+                    {request.distanceKm != null ? (
+                      <Fact icon="pin" label={formatDistance(request.distanceKm)} />
+                    ) : null}
+                    {request.etaMin != null ? (
+                      <Fact icon="clock" label={`${request.etaMin} min`} />
+                    ) : null}
+                  </View>
+                </Pressable>
                 <View
                   style={{
                     flexDirection: 'row',
@@ -283,26 +314,33 @@ export function TechHomeView(props: TechHomeViewProps) {
                     padding: 14,
                     borderTopWidth: index === 0 ? 0 : 1,
                     borderTopColor: theme.colors.divider,
-                    opacity: slot.state === 'done' ? 0.6 : 1,
                   }}
                 >
                   <Text
                     variant="labelStrong"
-                    style={{ width: 46, fontFamily: theme.fontFamily.display }}
+                    tone={slot.state === 'active' ? 'primary' : 'default'}
+                    align="center"
+                    style={{ width: 48, fontFamily: theme.fontFamily.display }}
                   >
                     {slot.time}
                   </Text>
                   <View
                     style={{
-                      width: 3,
+                      width: 1,
                       alignSelf: 'stretch',
-                      borderRadius: 2,
-                      backgroundColor:
-                        slot.state === 'active' ? theme.colors.primary : theme.colors.border,
+                      backgroundColor: theme.colors.border,
                     }}
                   />
                   <View style={{ flex: 1 }}>
-                    <Text variant="labelStrong">{slot.title}</Text>
+                    <Text
+                      variant="labelStrong"
+                      tone={slot.state === 'done' ? 'muted' : 'default'}
+                      style={{
+                        textDecorationLine: slot.state === 'done' ? 'line-through' : 'none',
+                      }}
+                    >
+                      {slot.title}
+                    </Text>
                     <Text variant="caption" tone="muted" style={{ fontSize: 11 }}>
                       {slot.detail}
                     </Text>
@@ -310,9 +348,7 @@ export function TechHomeView(props: TechHomeViewProps) {
                   {slot.state === 'active' ? (
                     <Pill label={t('missions:techHome.ongoing')} tone="primary" size="sm" />
                   ) : null}
-                  {slot.state === 'done' ? (
-                    <Icon name="check" size={16} strokeWidth={2.5} tone="success" />
-                  ) : null}
+                  {slot.state === 'done' ? <Icon name="check" size={16} tone="success" /> : null}
                 </Pressable>
               ))}
             </Card>

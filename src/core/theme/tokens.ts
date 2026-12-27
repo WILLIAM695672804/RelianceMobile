@@ -1,9 +1,9 @@
 import type { ViewStyle } from 'react-native';
 
-/** Jetons du système Clean Lavender, repris de `design/maquettes/design-system.jsx`. */
+/** Jetons graphiques : socle de neutres de novembre, accent orange des maquettes du 23/12/2026. */
 export type ColorScheme = 'light' | 'dark';
 
-/** Surfaces, textes et filets : un fond blanc d'abord, un seul accent violet. */
+/** Surfaces, textes et filets : un fond blanc d'abord, un seul accent orange. */
 export const surfaces = {
   light: {
     background: '#ffffff',
@@ -18,8 +18,8 @@ export const surfaces = {
     outlineVariant: '#d6d5df',
     outline: '#85839a',
     ink: '#17161f',
-    primaryFixed: '#efeaff',
-    onPrimaryFixed: '#4918c8',
+    primaryFixed: '#fff1e6',
+    onPrimaryFixed: '#9a3412',
     scrim: 'rgba(10, 10, 18, 0.45)',
   },
   dark: {
@@ -35,24 +35,32 @@ export const surfaces = {
     outlineVariant: '#3a3946',
     outline: '#7a788c',
     ink: '#ededf2',
-    primaryFixed: '#2a2350',
-    onPrimaryFixed: '#cdc1ff',
+    primaryFixed: '#3b1d0d',
+    onPrimaryFixed: '#ffc9a8',
     scrim: 'rgba(0, 0, 0, 0.6)',
   },
 };
 
-/** Accent et couleurs sémantiques ; les variantes sombres sont celles des maquettes. */
+/** Orange vif du logo et des accents d'icône ; trop clair pour porter du texte. */
+export const BRAND_ORANGE = '#ff6b00';
+/** Encre des en-têtes et des cartes sombres, identique dans les deux thèmes. */
+export const BRAND_INK = '#2b2a36';
+
+/**
+ * Accent et couleurs sémantiques. Les maquettes du 23/12/2026 ne dessinent que le thème clair :
+ * l'orange sombre en est déduit, à contraste suffisant sur `surface`.
+ */
 export const accents = {
   light: {
-    primary: '#5f3add',
+    primary: '#c2410c',
     onPrimary: '#ffffff',
     success: '#006c49',
-    warning: '#825100',
+    warning: '#7a5a00',
     danger: '#ba1a1a',
   },
   dark: {
-    primary: '#b5a3ff',
-    onPrimary: '#1f0a5c',
+    primary: '#ff8a4c',
+    onPrimary: '#331302',
     success: '#5ee0a8',
     warning: '#ffb95f',
     danger: '#ff8a80',
@@ -62,17 +70,17 @@ export const accents = {
 /** Fonds teintés des pastilles et des tuiles d'icône. */
 export const tints = {
   light: {
-    primary: '#efeaff',
+    primary: 'rgba(194, 65, 12, 0.10)',
     success: 'rgba(0, 108, 73, 0.10)',
-    warning: 'rgba(130, 81, 0, 0.12)',
-    danger: 'rgba(186, 26, 26, 0.10)',
+    warning: 'rgba(122, 90, 0, 0.10)',
+    danger: 'rgba(194, 65, 12, 0.10)',
     neutral: 'rgba(127, 127, 140, 0.12)',
   },
   dark: {
-    primary: '#2a2350',
+    primary: 'rgba(255, 138, 76, 0.16)',
     success: 'rgba(94, 224, 168, 0.14)',
     warning: 'rgba(255, 185, 95, 0.14)',
-    danger: 'rgba(255, 138, 128, 0.14)',
+    danger: 'rgba(255, 138, 76, 0.16)',
     neutral: 'rgba(127, 127, 140, 0.18)',
   },
 };
@@ -86,18 +94,18 @@ export interface Shadows {
 /** Ombres des maquettes, rendues par `boxShadow` (nouvelle architecture). */
 export const shadows: Record<ColorScheme, Shadows> = {
   light: {
-    card: { boxShadow: '0px 2px 8px rgba(23, 22, 31, 0.04)' },
-    nav: { boxShadow: '0px 12px 32px -6px rgba(23, 22, 31, 0.14)' },
-    sheet: { boxShadow: '0px -12px 40px rgba(10, 10, 18, 0.18)' },
+    card: {},
+    nav: {},
+    sheet: {},
   },
   dark: {
     card: {},
-    nav: { boxShadow: '0px 12px 32px -6px rgba(0, 0, 0, 0.5)' },
-    sheet: { boxShadow: '0px -12px 40px rgba(0, 0, 0, 0.5)' },
+    nav: {},
+    sheet: {},
   },
 };
 
-/** Échelle d'arrondis Clean Lavender. */
+/** Échelle d'arrondis. */
 export const radius = {
   xs: 8,
   sm: 10,

@@ -1,5 +1,6 @@
 import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import axios from 'axios';
+import { Linking } from 'react-native';
 import MockAdapter from 'axios-mock-adapter';
 
 import { createSessionStore } from '@/core/session';
@@ -47,7 +48,7 @@ describe('MissionCockpitScreen (E13, E14)', () => {
 
     expect(await screen.findByText(activeMission.data.request.title)).toBeOnTheScreen();
     expect(screen.getByText('Client : Client Démo')).toBeOnTheScreen();
-    expect(screen.getByText(`Montant : 12${NBSP}000${NBSP}FCFA`)).toBeOnTheScreen();
+    expect(screen.getByText(`Tarif proposé : 12${NBSP}000${NBSP}FCFA`)).toBeOnTheScreen();
     expect(screen.getByText('Lieu : Yaoundé')).toBeOnTheScreen();
 
     await user.press(screen.getByRole('button', { name: 'Démarrer l’intervention' }));
@@ -69,6 +70,55 @@ describe('MissionCockpitScreen (E13, E14)', () => {
 
     await waitFor(() => expect(mock.history.patch).toHaveLength(1));
     expect(JSON.parse(mock.history.patch[0]?.data as string)).toEqual({ status: 'arrived' });
+  });
+
+  it('affiche la carte de l’intervention et guide vers le client', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const { user } = await setup();
+
+    expect(await screen.findByTestId('carte-mission')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Me guider avec Google Maps' }));
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('3.848'));
+  });
+
+  it('retient les travaux tant que le devis n’est ni accepté ni bloqué', async () => {
+    const job = { id: JOB_ID, status: 'arrived', phases: null, started_at: null };
+    await setup([
+      200,
+      { status: 'success', data: { ...activeMission.data, job, settlement: null } },
+    ]);
+
+    expect(await screen.findByText(/Envoyez votre devis/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Démarrer les travaux' })).toBeNull();
+  });
+
+  it('montre la contre-proposition du client et le transport garanti', async () => {
+    const job = { id: JOB_ID, status: 'arrived', phases: null, started_at: null };
+    const quote = { id: 'q1', status: 'countered', total_amount: 20000, counter_amount: 15000 };
+    const travel = { status: 'held', amount: 2000 };
+    await setup([
+      200,
+      { status: 'success', data: { ...activeMission.data, job, settlement: null, quote, travel } },
+    ]);
+
+    expect(
+      await screen.findByText(
+        `Le client propose 15${NBSP}000${NBSP}FCFA : acceptez, maintenez votre prix ou refaites un devis.`,
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(`Transport garanti : 2${NBSP}000${NBSP}FCFA`)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Démarrer les travaux' })).toBeNull();
+  });
+
+  it('autorise les travaux une fois le montant du devis bloqué', async () => {
+    const job = { id: JOB_ID, status: 'arrived', phases: null, started_at: null };
+    const settlement = { status: 'held', amount: 25000, invoice_id: 'f1' };
+    await setup([200, { status: 'success', data: { ...activeMission.data, job, settlement } }]);
+
+    expect(
+      await screen.findByText(`Devis accepté : 25${NBSP}000${NBSP}FCFA bloqués`),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Démarrer les travaux' })).toBeOnTheScreen();
   });
 
   it('termine la mission avec un compte rendu', async () => {

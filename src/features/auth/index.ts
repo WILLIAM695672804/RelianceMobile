@@ -1,5 +1,5 @@
 /**
- * Feature `auth` — connexion (E02), inscription (E03), mot de passe oublié (E04),
+ * Feature `auth` — connexion (E02), mot de passe oublié (E04),
  * vérification de l'adresse électronique et double authentification.
  *
  * La session elle-même (restauration, expiration, déconnexion) relève de `@/core/session` ;
@@ -16,7 +16,6 @@ export {
   useGenerateTwoFactor,
   useLogin,
   useLogout,
-  useRegister,
   useResendVerification,
   useResetPassword,
 } from './hooks/useAuthMutations';
@@ -27,11 +26,13 @@ export {
   type ForgotPasswordContainerProps,
 } from './containers/ForgotPasswordContainer';
 export { LoginContainer, type LoginContainerProps } from './containers/LoginContainer';
-export { useChosenRole } from './model/chosenRole';
-export { registrationUrl } from './model/registrationUrl';
+export {
+  SocialCallbackContainer,
+  type SocialCallbackContainerProps,
+} from './containers/SocialCallbackContainer';
+export type { SocialAuthDeps } from './hooks/useSocialAuth';
+export { createSocialAttemptStore } from './model/socialAttempt';
 export type { LoginPayload, ResetPasswordPayload, TwoFactorSetup } from './api/authApi';
-export type { RegisterPayload, RegistrableRole } from './schemas/authSchemas';
 export { LoginView, type LoginStep, type LoginViewProps } from './ui/LoginView';
 export { OnboardingView, type OnboardingViewProps } from './ui/OnboardingView';
-export { RoleSelectView, type RoleSelectViewProps } from './ui/RoleSelectView';
 export { ForgotPasswordView, type ForgotPasswordViewProps } from './ui/ForgotPasswordView';

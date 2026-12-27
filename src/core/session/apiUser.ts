@@ -21,6 +21,16 @@ export const apiUserSchema = z.object({
   verified: z.boolean().optional(),
   two_factor_enabled: z.boolean().optional(),
   rating: z.union([z.string(), z.number()]).nullish(),
+  /** Compléments de profil ; Laravel sérialise un tableau vide en liste, d'où la valeur de repli. */
+  meta: z
+    .object({
+      agency_name: z.string().nullish(),
+      address: z.string().nullish(),
+      /** Le fournisseur de connexion n'a pas transmis le nom. */
+      name_missing: z.boolean().optional(),
+    })
+    .nullish()
+    .catch(null),
   roles: z.array(z.object({ name: z.string() })).default([]),
 });
 

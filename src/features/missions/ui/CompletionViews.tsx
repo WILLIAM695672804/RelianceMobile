@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { useTheme } from '@/core/theme';
 import { formatAmount } from '@/shared/format';
 import {
+  TopBar,
   Avatar,
   Banner,
   Button,
@@ -25,6 +26,9 @@ export interface WorkCheck {
   label: string;
   hint?: string;
 }
+
+/** Vert de fin de mission, identique dans les deux thèmes : son texte est toujours blanc. */
+const DONE = '#006c49';
 
 export interface ValidationViewProps {
   technicianName: string;
@@ -54,7 +58,7 @@ export function ValidationView(props: ValidationViewProps) {
       testID="validation-travaux"
       footer={
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 2 }}>
             <Button
               label={t('missions:completion.dispute')}
               variant="ghost"
@@ -63,9 +67,10 @@ export function ValidationView(props: ValidationViewProps) {
               onPress={props.onDispute}
             />
           </View>
-          <View style={{ flex: 2 }}>
+          <View style={{ flex: 3 }}>
             <Button
               label={t('missions:completion.validate')}
+              variant="success"
               size="lg"
               full
               disabled={!allOk}
@@ -89,7 +94,8 @@ export function ValidationView(props: ValidationViewProps) {
             gap: 14,
             padding: 16,
             borderRadius: 18,
-            backgroundColor: theme.colors.success,
+            overflow: 'hidden',
+            backgroundColor: DONE,
           }}
         >
           <View
@@ -102,7 +108,7 @@ export function ValidationView(props: ValidationViewProps) {
               justifyContent: 'center',
             }}
           >
-            <Icon name="check" size={28} strokeWidth={2.5} color="#ffffff" />
+            <Icon name="check" size={28} color="#ffffff" />
           </View>
           <View style={{ flex: 1 }}>
             <Text variant="eyebrow" style={{ color: '#ffffff', opacity: 0.9, letterSpacing: 1.2 }}>
@@ -173,6 +179,7 @@ export function ValidationView(props: ValidationViewProps) {
 }
 
 export interface MissionClosedViewProps {
+  technicianPhoto?: string | null;
   technicianName: string;
   reference: string;
   summary: string;
@@ -189,7 +196,7 @@ export function MissionClosedView(props: MissionClosedViewProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const colors = [
-    theme.colors.danger,
+    theme.colors.onPrimaryFixed,
     theme.colors.primary,
     theme.colors.warning,
     theme.colors.success,
@@ -257,14 +264,14 @@ export function MissionClosedView(props: MissionClosedViewProps) {
             width: 120,
             height: 120,
             borderRadius: 60,
-            backgroundColor: theme.colors.success,
+            backgroundColor: DONE,
+            overflow: 'hidden',
             alignItems: 'center',
             justifyContent: 'center',
             marginBottom: 24,
-            boxShadow: `0px 20px 50px ${theme.colors.success}55`,
           }}
         >
-          <Icon name="check" size={56} strokeWidth={3} color="#ffffff" />
+          <Icon name="check" size={56} color="#ffffff" />
         </View>
         <Text variant="eyebrow" tone="primary" style={{ letterSpacing: 2, marginBottom: 10 }}>
           {t('missions:completion.closedEyebrow')}
@@ -285,7 +292,7 @@ export function MissionClosedView(props: MissionClosedViewProps) {
         </Text>
         <Card padding={16} style={{ marginTop: 28, alignSelf: 'stretch' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Avatar name={props.technicianName} size={44} />
+            <Avatar name={props.technicianName} uri={props.technicianPhoto} size={44} />
             <View style={{ flex: 1 }}>
               <Text variant="caption" tone="muted">
                 {props.reference}
@@ -312,10 +319,12 @@ export interface CancelViewProps {
   /** Auteur de l'annulation : le technicien voit les libellés de sa mission. */
   viewer?: 'client' | 'technician';
   /** Interlocuteur rappelé en tête (le technicien pour le client, le client sinon). */
-  technician: { name: string; detail: string; statusLabel: string };
+  technician: { name: string; detail: string; statusLabel: string; photo?: string | null };
   reasons: readonly { key: string; label: string }[];
   /** Montant en séquestre et frais ; absents, le détail du remboursement n'est pas affiché. */
   refund: { held: number; fee: number } | null;
+  /** Précision affichée sous les motifs. */
+  notice?: string;
   submitting?: boolean;
   onBack: () => void;
   onConfirm: (reason: string) => void;
@@ -358,7 +367,7 @@ export function CancelView(props: CancelViewProps) {
           </View>
         }
       >
-        <DetailHeader title={title} onBack={() => setStep('reason')} />
+        <TopBar title={title} align="center" onBack={() => setStep('reason')} />
         <View style={{ paddingHorizontal: 24, paddingTop: 20, gap: 14 }}>
           <Text
             variant="headline"
@@ -375,7 +384,7 @@ export function CancelView(props: CancelViewProps) {
             )}
           </Text>
           {props.refund ? (
-            <Card padding={0}>
+            <Card padding={0} style={{ overflow: 'hidden' }}>
               <View
                 style={{
                   padding: 14,
@@ -433,11 +442,11 @@ export function CancelView(props: CancelViewProps) {
         </View>
       }
     >
-      <DetailHeader title={title} onBack={props.onBack} />
+      <TopBar title={title} align="center" close onBack={props.onBack} />
       <View style={{ paddingHorizontal: 24, paddingTop: 20, gap: 12 }}>
         <Card padding={12}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Avatar name={props.technician.name} size={44} />
+            <Avatar name={props.technician.name} uri={props.technician.photo} size={44} />
             <View style={{ flex: 1 }}>
               <Text variant="labelStrong">{props.technician.name}</Text>
               <Text variant="caption" tone="muted" style={{ fontSize: 11 }}>
@@ -467,6 +476,7 @@ export function CancelView(props: CancelViewProps) {
             />
           ))}
         </View>
+        {props.notice ? <Banner tone="warning" message={props.notice} /> : null}
         {props.refund && props.refund.fee > 0 ? (
           <Banner
             tone="warning"
@@ -498,6 +508,7 @@ function RefundRow({
         justifyContent: 'space-between',
         paddingHorizontal: 16,
         paddingVertical: 12,
+        backgroundColor: strong ? theme.tint.success : undefined,
       }}
     >
       <Text
@@ -508,7 +519,7 @@ function RefundRow({
       </Text>
       <Text
         variant="labelStrong"
-        tone={danger ? 'danger' : strong ? 'primary' : 'default'}
+        tone={danger ? 'primary' : strong ? 'success' : 'default'}
         style={{ fontFamily: theme.fontFamily.display, fontSize: strong ? 16 : 13 }}
       >
         {value}

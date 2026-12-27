@@ -19,7 +19,7 @@ const FOREGROUND: Record<PillTone, keyof Theme['colors']> = {
   primary: 'onPrimaryFixed',
   success: 'success',
   warning: 'warning',
-  danger: 'danger',
+  danger: 'primary',
 };
 
 export interface PillProps {
@@ -27,11 +27,20 @@ export interface PillProps {
   tone?: PillTone;
   size?: PillSize;
   icon?: IconName;
+  /** Alignement dans une colonne calée à gauche. */
+  align?: 'center' | 'flex-start';
   testID?: string;
 }
 
 /** Pastille d'état, non interactive (statut, catégorie, compteur). */
-export function Pill({ label, tone = 'neutral', size = 'md', icon, testID }: PillProps) {
+export function Pill({
+  label,
+  tone = 'neutral',
+  size = 'md',
+  icon,
+  align = 'center',
+  testID,
+}: PillProps) {
   const theme = useTheme();
   const spec = SIZES[size];
   const color = theme.colors[FOREGROUND[tone]];
@@ -41,7 +50,7 @@ export function Pill({ label, tone = 'neutral', size = 'md', icon, testID }: Pil
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        alignSelf: 'flex-start',
+        alignSelf: align,
         gap: 6,
         height: spec.height,
         paddingHorizontal: spec.padding,

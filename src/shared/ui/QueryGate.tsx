@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { normalizeError } from '@/core/errors';
-import { useTheme } from '@/core/theme';
 
+import { BrandLoader } from './Brand';
 import { ErrorState } from './ErrorState';
 import { Screen } from './Screen';
+import { Text } from './Text';
 
 /** Sous-ensemble d'un résultat de requête TanStack utile à l'affichage. */
 export interface GateQuery {
@@ -27,7 +29,7 @@ export interface QueryGateProps {
  * d'un écran ; rend l'écran dès que toutes ont abouti.
  */
 export function QueryGate({ queries, withTabBar = false, children }: QueryGateProps) {
-  const theme = useTheme();
+  const { t } = useTranslation();
   const failed = queries.find((query) => query.isError);
   if (failed) {
     return (
@@ -43,7 +45,10 @@ export function QueryGate({ queries, withTabBar = false, children }: QueryGatePr
     return (
       <Screen withTabBar={withTabBar} testID="chargement">
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 320 }}>
-          <ActivityIndicator color={theme.colors.primary} size="large" />
+          <BrandLoader label={t('common:states.loading')} />
+          <Text variant="body" tone="muted" style={{ marginTop: 12 }}>
+            {t('common:states.loading')}
+          </Text>
         </View>
       </Screen>
     );

@@ -15,7 +15,8 @@ const ICONS: Record<BannerTone, IconName> = {
 };
 
 function colorOf(tone: BannerTone, theme: Theme): string {
-  return theme.colors[tone];
+  // Les maquettes réservent le rouge aux erreurs de saisie : une alerte est orange.
+  return tone === 'danger' ? theme.colors.primary : theme.colors[tone];
 }
 
 export interface BannerProps {
@@ -49,7 +50,7 @@ export function Banner({ tone, message, icon, onPress, testID }: BannerProps) {
     alignItems: 'center' as const,
     gap: 10,
     padding: 12,
-    borderRadius: theme.radius.md,
+    borderRadius: theme.radius.tile,
     borderWidth: 1,
     borderColor: `${color}40`,
     backgroundColor: theme.tint[tone],

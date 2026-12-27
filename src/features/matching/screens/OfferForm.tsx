@@ -17,29 +17,46 @@ export interface OfferFormProps {
   technicianId: string;
   /** Prix indicatif de l'analyse de la demande. */
   suggestedPrice: number | null;
+  /** Tarif affiché par le technicien pour la compétence demandée : il préremplit l'offre. */
+  technicianRate: number | null;
+  /** Transport du technicien, bloqué dès son accord. */
+  travelFee?: number | null;
+  onTopUp?: () => void;
   onSent: () => void;
 }
 
 /** Offre adressée au technicien choisi : prix (prérempli) et message facultatif. */
-export function OfferForm({ requestId, technicianId, suggestedPrice, onSent }: OfferFormProps) {
+export function OfferForm({
+  requestId,
+  technicianId,
+  suggestedPrice,
+  technicianRate,
+  travelFee,
+  onTopUp,
+  onSent,
+}: OfferFormProps) {
   const { t } = useTranslation();
   const selectTechnician = useSelectTechnician(requestId);
+  const initialPrice = technicianRate ?? suggestedPrice;
+  const [short, setShort] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm({
     resolver: zodResolver(offerFormSchema),
     defaultValues: {
-      price: suggestedPrice != null ? String(Math.round(suggestedPrice)) : '',
+      price: initialPrice != null ? String(Math.round(initialPrice)) : '',
       message: '',
     },
   });
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
+    setShort(false);
     try {
       await selectTechnician.mutateAsync(toOfferPayload(technicianId, values));
       onSent();
     } catch (error) {
       const appError = normalizeError(error);
+      setShort(appError.status === 402);
       // L'identifiant du technicien n'est pas un champ du formulaire : son erreur est affichée en tête.
       const technicianError = appError.fieldErrors.technician_id?.[0];
       if (technicianError) setFormError(technicianError);
@@ -58,7 +75,18 @@ export function OfferForm({ requestId, technicianId, suggestedPrice, onSent }: O
             {t('matching:offer.suggestedPrice', { amount: formatAmount(suggestedPrice) })}
           </Text>
         ) : null}
+        <Text variant="caption" tone="muted">
+          {t('matching:offer.priceHint')}
+        </Text>
+        {travelFee ? (
+          <Text variant="labelStrong">
+            {t('matching:travel.client', { amount: formatAmount(travelFee) })}
+          </Text>
+        ) : null}
         {formError ? <Banner tone="danger" message={formError} /> : null}
+        {short && onTopUp ? (
+          <Button label={t('matching:travel.topUp')} icon="wallet" full onPress={onTopUp} />
+        ) : null}
         <FormField
           control={form.control}
           name="price"

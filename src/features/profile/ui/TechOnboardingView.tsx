@@ -391,7 +391,7 @@ function ChoiceRowHeader({
           justifyContent: 'center',
         }}
       >
-        {selected ? <Icon name="check" size={14} strokeWidth={3} tone="onPrimary" /> : null}
+        {selected ? <Icon name="check" size={14} tone="onPrimary" /> : null}
       </View>
     </Pressable>
   );

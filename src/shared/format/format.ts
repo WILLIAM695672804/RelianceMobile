@@ -12,6 +12,11 @@ export function formatAmount(value: number): string {
   return `${rounded < 0 ? '-' : ''}${digits}${NBSP}FCFA`;
 }
 
+/** Entier à milliers séparés, sans devise (« 1 240 »). */
+export function formatNumber(value: number): string {
+  return formatAmount(value).replace(/\s?FCFA$/, '');
+}
+
 /** Distance : mètres sous le kilomètre, sinon kilomètres à une décimale. */
 export function formatDistance(kilometres: number): string {
   if (kilometres < 1) return `${Math.round(kilometres * 1000)}${NBSP}m`;

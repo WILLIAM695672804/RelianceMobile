@@ -88,7 +88,7 @@ describe('parcours d’intervention', () => {
       <QuoteView quote={QUOTE} onBack={jest.fn()} onAccept={onAccept} onReject={jest.fn()} />,
     );
     expect(screen.getByText('7 875 FCFA')).toBeOnTheScreen();
-    const accept = screen.getByRole('button', { name: 'Signer et bloquer le séquestre' });
+    const accept = screen.getByRole('button', { name: 'Signer et bloquer' });
     expect(accept).toBeDisabled();
     await user.press(screen.getByRole('checkbox'));
     await user.press(accept);
@@ -243,9 +243,9 @@ describe('parcours d’intervention', () => {
     const onOpen = jest.fn();
     await render(<InboxView conversations={CONVERSATIONS} onOpen={onOpen} />);
     expect(screen.queryByText('Esther Atangana')).toBeNull();
-    await user.press(screen.getByRole('button', { name: 'Archives' }));
+    await user.press(screen.getByRole('tab', { name: 'Archives' }));
     expect(screen.getByText('Esther Atangana')).toBeOnTheScreen();
-    await user.press(screen.getByRole('button', { name: 'Tous' }));
+    await user.press(screen.getByRole('tab', { name: 'Tous' }));
     await user.press(screen.getByRole('button', { name: 'Paul Mvondo' }));
     expect(onOpen).toHaveBeenCalledWith(CONVERSATIONS[0]);
   });

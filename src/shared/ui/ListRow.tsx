@@ -25,7 +25,7 @@ export interface ListRowProps {
   testID?: string;
 }
 
-/** Ligne de liste Clean Lavender : pastille d'icône, intitulé, détail, statut, chevron. */
+/** Ligne de liste : pastille d'icône, intitulé, détail, statut, chevron. */
 export function ListRow({
   title,
   detail,

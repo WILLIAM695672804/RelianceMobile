@@ -3,10 +3,12 @@ import { useTranslation } from 'react-i18next';
 
 import type { UploadFile } from '@/core/api';
 import { describeError, normalizeError } from '@/core/errors';
-import { pickImage } from '@/shared/media';
+import { openAppSettings } from '@/shared/location';
+import { canPickDocument, pickDocument, pickImage } from '@/shared/media';
 import { QueryGate, useToast } from '@/shared/ui';
 
 import { useKycDocuments, useUploadKycDocument } from '../hooks/useKyc';
+import { refusalOf } from '../model/documentRules';
 import { buildKycOverview, type KycItem } from '../model/kycOverview';
 import type { KycDocumentType } from '../schemas/kycSchemas';
 import {
@@ -16,6 +18,7 @@ import {
   KycStatusView,
   type KycDocument,
   type KycShot,
+  type KycSource,
 } from '../ui/KycViews';
 
 type Phase = 'status' | 'start' | KycShot;
@@ -63,6 +66,7 @@ export function KycContainer({ onBack, onDone }: KycContainerProps) {
   const upload = useUploadKycDocument();
   const [phase, setPhase] = useState<Phase | null>(null);
   const [queue, setQueue] = useState<KycShot[]>([]);
+  const [refusal, setRefusal] = useState<'denied' | 'tooLarge' | 'unsupported' | null>(null);
   const [photo, setPhoto] = useState<UploadFile | null>(null);
 
   const items = documents.data ? buildKycOverview(documents.data) : [];
@@ -78,14 +82,17 @@ export function KycContainer({ onBack, onDone }: KycContainerProps) {
     setPhase(shots[0] ?? 'status');
   };
 
-  const capture = async (): Promise<UploadFile | null> => {
-    // Les justificatifs papier peuvent déjà exister en photo ou en numérisation.
-    const source = current === 'casier' || current === 'cert' ? 'library' : 'camera';
-    const picked = await pickImage(source, { quality: 0.7 });
-    if (picked.status === 'denied') {
-      toast.show({ kind: 'warning', title: t('kyc:permissionDenied') });
-    }
-    return picked.status === 'picked' ? picked.file : null;
+  const capture = async (source: KycSource): Promise<UploadFile | null> => {
+    setRefusal(null);
+    const picked =
+      source === 'file'
+        ? await pickDocument()
+        : await pickImage(source, { quality: 0.7, frontCamera: current === 'selfie' });
+    if (picked.status === 'canceled') return null;
+    const reason =
+      picked.status === 'denied' ? 'denied' : refusalOf(picked.file, picked.size ?? null);
+    setRefusal(reason);
+    return picked.status === 'picked' && !reason ? picked.file : null;
   };
 
   const next = async (shot: KycShot) => {
@@ -136,11 +143,21 @@ export function KycContainer({ onBack, onDone }: KycContainerProps) {
             step={SHOT_STEP[shot]}
             photo={photo}
             submitting={upload.isPending}
+            error={
+              refusal === 'denied'
+                ? t('kyc:permissionDenied')
+                : refusal
+                  ? t(`kyc:flow.refused.${refusal}`)
+                  : null
+            }
+            onOpenSettings={refusal === 'denied' ? openAppSettings : undefined}
+            canPickFile={canPickDocument()}
             onCapture={capture}
             onPhoto={setPhoto}
             onNext={() => void next(shot)}
             onBack={() => {
               setPhoto(null);
+              setRefusal(null);
               setPhase('status');
             }}
           />

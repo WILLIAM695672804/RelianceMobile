@@ -28,11 +28,15 @@ export function useConversation(conversationId: string) {
   });
 }
 
+const MESSAGES_REFRESH_MS = 10_000;
+
 export function useMessages(conversationId: string) {
   const api = useApiClient();
   return useQuery({
     queryKey: chatKeys.messages(conversationId),
     queryFn: () => fetchMessages(api, conversationId),
+    // Relecture de secours, si le temps réel est coupé.
+    refetchInterval: MESSAGES_REFRESH_MS,
   });
 }
 

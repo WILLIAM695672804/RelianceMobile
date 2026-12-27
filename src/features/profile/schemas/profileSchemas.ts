@@ -37,6 +37,9 @@ export const profileFormSchema = z.object({
   name: requiredText.max(255, { error: 'profile:validation.tooLong' }),
   email: requiredText.pipe(z.email({ error: 'profile:validation.email' })),
   phone: z.string().trim().max(50, { error: 'profile:validation.tooLong' }),
+  /** Réservés aux agences ; vides pour les autres rôles. */
+  agency_name: z.string().trim().max(255, { error: 'profile:validation.tooLong' }),
+  address: z.string().trim().max(500, { error: 'profile:validation.tooLong' }),
 });
 export type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
@@ -45,11 +48,13 @@ export interface ProfilePayload {
   name?: string;
   email?: string;
   phone?: string;
+  agency_name?: string;
+  address?: string;
 }
 
 /**
  * Seuls les champs modifiés sont envoyés : un courriel inchangé ne relance pas la vérification.
- * Un téléphone vide n'est jamais envoyé (Laravel le convertit en `null`, que la règle `string` refuse).
+ * Un champ facultatif vide n'est jamais envoyé (Laravel le convertit en `null`, que la règle `string` refuse).
  */
 export function toProfilePayload(
   values: ProfileFormValues,
@@ -58,7 +63,10 @@ export function toProfilePayload(
   const payload: ProfilePayload = {};
   if (values.name !== initial.name) payload.name = values.name;
   if (values.email !== initial.email) payload.email = values.email;
-  if (values.phone !== initial.phone && values.phone.length > 0) payload.phone = values.phone;
+  for (const field of ['phone', 'agency_name', 'address'] as const) {
+    if (values[field] !== initial[field] && values[field].length > 0)
+      payload[field] = values[field];
+  }
   return payload;
 }
 

@@ -7,6 +7,7 @@ export interface SearchResult {
   id: string;
   kind: 'pro' | 'post';
   title: string;
+  photo?: string | null;
   /** Ligne secondaire : métier, ville, note. */
   subtitle: string;
 }
@@ -18,7 +19,13 @@ export function technicianResult(technician: TechnicianCard): SearchResult {
     technician.location?.city,
     technician.rating != null ? `${formatRating(technician.rating)} ★` : undefined,
   ].filter((part): part is string => Boolean(part && part.trim()));
-  return { id: technician.id, kind: 'pro', title: technician.name, subtitle: parts.join(' · ') };
+  return {
+    id: technician.id,
+    kind: 'pro',
+    title: technician.name,
+    photo: technician.avatar_url,
+    subtitle: parts.join(' · '),
+  };
 }
 
 export interface HighlightPart {

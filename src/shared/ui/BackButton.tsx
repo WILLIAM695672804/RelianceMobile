@@ -6,15 +6,17 @@ import { useTheme } from '@/core/theme';
 
 import { Icon } from './Icon';
 
-const SIZE = 40;
+const SIZE = 44;
 
 export interface BackButtonProps {
   onPress: () => void;
   label?: string;
+  /** Croix des écrans modaux, à la place du chevron. */
+  close?: boolean;
 }
 
-/** Bouton de retour rond et cerclé des maquettes ; zone tactile portée à 48 points. */
-export function BackButton({ onPress, label }: BackButtonProps) {
+/** Bouton de retour carré, arrondi et cerclé des maquettes ; zone tactile portée à 48 points. */
+export function BackButton({ onPress, label, close = false }: BackButtonProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   return (
@@ -26,7 +28,7 @@ export function BackButton({ onPress, label }: BackButtonProps) {
       style={({ pressed }) => ({
         width: SIZE,
         height: SIZE,
-        borderRadius: SIZE / 2,
+        borderRadius: theme.radius.tile,
         borderWidth: 1,
         borderColor: theme.colors.border,
         backgroundColor: pressed ? theme.colors.surfaceMuted : theme.colors.surface,
@@ -34,7 +36,7 @@ export function BackButton({ onPress, label }: BackButtonProps) {
         justifyContent: 'center',
       })}
     >
-      <Icon name="chevronL" size={18} />
+      <Icon name={close ? 'close' : 'chevronL'} size={close ? 18 : 20} />
     </Pressable>
   );
 }

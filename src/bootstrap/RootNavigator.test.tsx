@@ -4,6 +4,7 @@ import { createSessionStore } from '@/core/session';
 import { buildSessionUser } from '@/test/fixtures/users';
 import { renderWithProviders } from '@/test/render';
 
+import { useIntro } from './intro';
 import { RootNavigator } from './RootNavigator';
 
 jest.mock('expo-router', () => {
@@ -26,6 +27,19 @@ jest.mock('expo-router', () => {
 jest.mock('./RealtimeBridge', () => ({ RealtimeBridge: () => null }));
 
 describe('RootNavigator', () => {
+  beforeEach(() => useIntro.setState({ done: true }));
+
+  it('garde l’écran de démarrage jusqu’au terme de son animation', async () => {
+    useIntro.setState({ done: false });
+    const sessionStore = createSessionStore();
+    sessionStore.getState().setUnauthenticated();
+    await renderWithProviders(<RootNavigator />, { sessionStore });
+    expect(screen.queryByText('écran:(auth)')).not.toBeOnTheScreen();
+
+    await act(async () => useIntro.getState().finish());
+    expect(screen.getByText('écran:(auth)')).toBeOnTheScreen();
+  });
+
   it('n’expose que l’écran de démarrage tant que la session est inconnue', async () => {
     await renderWithProviders(<RootNavigator />);
     expect(screen.getByText('écran:index')).toBeOnTheScreen();

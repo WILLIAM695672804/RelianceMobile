@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { useTheme } from '@/core/theme';
-import { formatAmount } from '@/shared/format';
+import { formatAmount, formatNumber } from '@/shared/format';
 import { totalsOf, type LineItem } from '@/shared/model';
 import {
   Avatar,
@@ -15,13 +15,14 @@ import {
   Screen,
   SectionLabel,
   Text,
+  Amount,
 } from '@/shared/ui';
 
 export interface QuoteDocument {
   reference: string;
   /** Échéance de validité, déjà formulée (« 24 avril à 14 h 32 »). */
   validUntil: string | null;
-  issuer: { name: string; role: string; color?: string };
+  issuer: { name: string; role: string; color?: string; photo?: string | null };
   recipient: { name: string; place: string };
   lines: readonly LineItem[];
   /** Taux des frais de plateforme (0,05 pour 5 %). */
@@ -36,6 +37,8 @@ export interface QuoteViewProps {
   onAccept: () => void;
   onReject: () => void;
   onShare?: () => void;
+  /** Négociation et annulation, sous le total. */
+  negotiation?: ReactNode;
 }
 
 /** Devis formel : lignes, totaux, conditions, acceptation (maquette `QuoteScreen`). */
@@ -46,6 +49,7 @@ export function QuoteView({
   onAccept,
   onReject,
   onShare,
+  negotiation,
 }: QuoteViewProps) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -127,7 +131,12 @@ export function QuoteView({
                 {t('billing:quoteView.from')}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Avatar name={quote.issuer.name} color={quote.issuer.color} size={28} />
+                <Avatar
+                  name={quote.issuer.name}
+                  uri={quote.issuer.photo}
+                  color={quote.issuer.color}
+                  size={28}
+                />
                 <View style={{ flex: 1 }}>
                   <Text
                     variant="caption"
@@ -168,7 +177,7 @@ export function QuoteView({
           <Card padding={0}>
             {quote.lines.map((line, index) => (
               <View
-                key={line.label}
+                key={`${line.label}-${index}`}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
@@ -192,7 +201,7 @@ export function QuoteView({
                   variant="labelStrong"
                   style={{ fontFamily: theme.fontFamily.display, minWidth: 80, textAlign: 'right' }}
                 >
-                  {formatAmount(line.unitPrice)}
+                  {formatNumber(line.unitPrice)}
                 </Text>
               </View>
             ))}
@@ -219,11 +228,16 @@ export function QuoteView({
             <Text variant="bodyStrong" style={{ fontSize: 14 }}>
               {t('billing:quoteView.total')}
             </Text>
-            <Text variant="headline" tone="primary" style={{ fontSize: 24, lineHeight: 28 }}>
-              {formatAmount(totals.total)}
-            </Text>
+            <Amount
+              value={totals.total}
+              variant="headline"
+              tone="primary"
+              style={{ fontSize: 24, lineHeight: 28 }}
+            />
           </View>
         </Card>
+
+        {negotiation}
 
         {quote.conditions.length > 0 ? (
           <Card padding={14}>
@@ -260,7 +274,7 @@ export function QuoteView({
               justifyContent: 'center',
             }}
           >
-            {agreed ? <Icon name="check" size={13} strokeWidth={3} tone="onPrimary" /> : null}
+            {agreed ? <Icon name="check" size={13} tone="onPrimary" /> : null}
           </View>
           <Text variant="label" style={{ flex: 1, fontFamily: theme.fontFamily.body }}>
             {t('billing:quoteView.agree')}

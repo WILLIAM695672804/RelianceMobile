@@ -9,13 +9,11 @@ import {
   forgotPassword,
   generateTwoFactor,
   login,
-  register,
   resendVerification,
   resetPassword,
   type LoginPayload,
   type ResetPasswordPayload,
 } from '../api/authApi';
-import type { RegisterPayload } from '../schemas/authSchemas';
 import { authKeys } from './authKeys';
 
 /** Connexion ; en cas de succès, la session bascule et la navigation suit. */
@@ -24,16 +22,6 @@ export function useLogin() {
   const { signIn } = useSessionActions();
   return useMutation({
     mutationFn: (payload: LoginPayload) => login(api, payload),
-    onSuccess: (user) => signIn(user),
-  });
-}
-
-/** Inscription ; le backend ouvre directement la session. */
-export function useRegister() {
-  const api = useApiClient();
-  const { signIn } = useSessionActions();
-  return useMutation({
-    mutationFn: (payload: RegisterPayload) => register(api, payload),
     onSuccess: (user) => signIn(user),
   });
 }

@@ -1,5 +1,6 @@
 export {
   formatAmount,
+  formatNumber,
   formatClockTime,
   formatDate,
   formatDistance,

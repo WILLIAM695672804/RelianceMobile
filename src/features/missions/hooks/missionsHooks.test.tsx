@@ -53,8 +53,8 @@ describe('hooks des missions', () => {
     expect(missionsKeys.list('completed')).toEqual(['missions', 'list', 'completed']);
     expect(missionsKeys.detail('j1')).toEqual(['missions', 'detail', 'j1']);
     expect(missionsKeys.tracking('j1')).toEqual(['missions', 'tracking', 'j1']);
-    expect(missionsKeys.clientMission()).toEqual(['missions', 'client-mission']);
-    expect(missionsKeys.technicianPosition()).toEqual(['missions', 'technician-position']);
+    expect(missionsKeys.clientMission()).toEqual(['missions', 'client-mission', null]);
+    expect(missionsKeys.technicianPosition()).toEqual(['missions', 'technician-position', null]);
   });
 
   it('lit les missions, le détail, le suivi, la mission du client et la position', async () => {
@@ -126,7 +126,7 @@ describe('hooks des missions', () => {
     await act(async () => {
       fake.channels.get('tracking.j1')?.emit('TechnicianPositionUpdated', { latitude: 1 });
     });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: missionsKeys.technicianPosition() });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: missionsKeys.positions() });
   });
 
   it('useJobSync ne s’abonne à rien sans mission', async () => {

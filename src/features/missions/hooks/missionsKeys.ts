@@ -4,6 +4,10 @@ export const missionsKeys = {
   list: (status?: string) => [...missionsKeys.all, 'list', status ?? null] as const,
   detail: (jobId: string) => [...missionsKeys.all, 'detail', jobId] as const,
   tracking: (jobId: string) => [...missionsKeys.all, 'tracking', jobId] as const,
-  clientMission: () => [...missionsKeys.all, 'client-mission'] as const,
-  technicianPosition: () => [...missionsKeys.all, 'technician-position'] as const,
+  route: (jobId: string) => [...missionsKeys.all, 'route', jobId] as const,
+  clientMission: (requestId?: string) =>
+    [...missionsKeys.all, 'client-mission', requestId ?? null] as const,
+  positions: () => [...missionsKeys.all, 'technician-position'] as const,
+  technicianPosition: (requestId?: string) =>
+    [...missionsKeys.positions(), requestId ?? null] as const,
 };

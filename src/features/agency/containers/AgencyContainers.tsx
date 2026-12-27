@@ -11,6 +11,7 @@ export function memberOfAgency(member: AgencyMember, role: string): TeamMember {
   return {
     id: member.id,
     name: member.name,
+    photo: member.avatar_url,
     role,
     online: null,
     jobs: null,
@@ -24,6 +25,7 @@ export function memberOfMembership(membership: AgencyMembership, role: string): 
   return {
     id: membership.user?.id ?? membership.user_id,
     name: membership.user?.name ?? '',
+    photo: membership.user?.avatar_url,
     role,
     online: null,
     jobs: null,

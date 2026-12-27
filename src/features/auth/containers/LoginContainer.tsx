@@ -1,34 +1,39 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking } from 'react-native';
 
 import { describeError, normalizeError } from '@/core/errors';
 import { useSession } from '@/core/session';
-import { useToast } from '@/shared/ui';
-
 import type { LoginPayload } from '../api/authApi';
 import { useLogin } from '../hooks/useAuthMutations';
-import { useChosenRole } from '../model/chosenRole';
-import { registrationUrl } from '../model/registrationUrl';
+import { useSocialProviders, useStartSocial, type SocialAuthDeps } from '../hooks/useSocialAuth';
 import type { LoginFormValues } from '../schemas/authSchemas';
+import { SOCIAL_PROVIDERS } from '../schemas/socialSchemas';
 import { LoginView, type LoginViewProps } from '../ui/LoginView';
 
 export interface LoginContainerProps {
-  /** Racine de l'application web (inscription) ; `null` si non configurée. */
-  webUrl: string | null;
   onForgotPassword: () => void;
+  /** Ouvre la création de compte sur le site ; absente, le lien est masqué. */
+  onRegister?: () => void;
   onLegal?: (kind: 'terms' | 'privacy') => void;
   onBack?: () => void;
+  /** Connexion par Google et Apple ; absente, les boutons sont affichés mais gelés. */
+  social?: SocialAuthDeps;
 }
 
 /** Connexion branchée sur l'API, double authentification comprise. */
-export function LoginContainer({ webUrl, onForgotPassword, onLegal, onBack }: LoginContainerProps) {
+export function LoginContainer({
+  onForgotPassword,
+  onRegister,
+  onLegal,
+  onBack,
+  social,
+}: LoginContainerProps) {
   const { t } = useTranslation();
-  const toast = useToast();
   const expired = useSession((state) => state.expired);
   const acknowledgeExpiry = useSession((state) => state.acknowledgeExpiry);
-  const role = useChosenRole((state) => state.role);
   const login = useLogin();
+  const start = useStartSocial(social);
+  const providers = useSocialProviders(social !== undefined);
   const [pending, setPending] = useState<LoginFormValues | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<LoginViewProps['fieldErrors']>();
@@ -42,7 +47,11 @@ export function LoginContainer({ webUrl, onForgotPassword, onLegal, onBack }: Lo
     } catch (error) {
       const appError = normalizeError(error);
       if (appError.kind === 'twoFactorRequired') {
-        setPending({ email: payload.email, password: payload.password });
+        setPending({
+          email: payload.email,
+          password: payload.password,
+          remember: payload.remember ?? true,
+        });
       } else if (appError.kind === 'unauthenticated') {
         setFormError(
           t(payload.code ? 'auth:login.twoFactorInvalid' : 'auth:login.invalidCredentials'),
@@ -61,15 +70,6 @@ export function LoginContainer({ webUrl, onForgotPassword, onLegal, onBack }: Lo
     }
   };
 
-  const openRegistration = () => {
-    const url = registrationUrl(webUrl, role);
-    if (!url) {
-      toast.show({ kind: 'warning', title: t('auth:access.signIn.registerUnavailable') });
-      return;
-    }
-    void Linking.openURL(url);
-  };
-
   return (
     <LoginView
       step={pending ? 'twoFactor' : 'credentials'}
@@ -84,7 +84,20 @@ export function LoginContainer({ webUrl, onForgotPassword, onLegal, onBack }: Lo
         setFormError(null);
       }}
       onForgotPassword={onForgotPassword}
-      onRegister={openRegistration}
+      onRegister={onRegister}
+      social={{
+        providers: social ? providers : SOCIAL_PROVIDERS,
+        frozen: !social,
+        pending: start.isPending ? start.variables.provider : null,
+        onPress: (provider) => {
+          setFormError(null);
+          acknowledgeExpiry();
+          start.mutate(
+            { provider },
+            { onError: (error) => setFormError(describeError(normalizeError(error), t)) },
+          );
+        },
+      }}
       onLegal={onLegal}
       onBack={onBack}
     />

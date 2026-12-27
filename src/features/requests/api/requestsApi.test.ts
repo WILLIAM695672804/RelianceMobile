@@ -65,6 +65,35 @@ describe('requestsApi', () => {
     append.mockRestore();
   });
 
+  it('createRequest rapporte la part transmise et relaie l’annulation', async () => {
+    const { client, mock } = setup();
+    const onProgress = jest.fn();
+    const { signal } = new AbortController();
+    mock.onPost('/requests').reply((config) => {
+      config.onUploadProgress?.({ loaded: 30, total: 120, bytes: 30, lengthComputable: true });
+      config.onUploadProgress?.({ loaded: 60, bytes: 30, lengthComputable: false });
+      return [201, requestCreated];
+    });
+
+    await createRequest(
+      client,
+      {
+        title: 'Panne',
+        description: 'Plus de courant.',
+        categorySlug: 'depannage-electrique',
+        latitude: 3.848,
+        longitude: 11.5021,
+        addressLabel: null,
+        city: null,
+        photos: [photo],
+      },
+      { onProgress, signal },
+    );
+
+    expect(onProgress.mock.calls).toEqual([[0.25]]);
+    expect(mock.history.post[0]?.signal).toBe(signal);
+  });
+
   it('createRequest omet l’adresse et la ville inconnues', async () => {
     const { client, mock } = setup();
     mock.onPost('/requests').reply(201, requestCreated);

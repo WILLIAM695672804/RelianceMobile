@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 export default function MissionsLayout() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="proposals/[id]" />
       <Stack.Screen name="jobs/index" />
       <Stack.Screen name="jobs/[id]" />
       <Stack.Screen name="reports/[jobId]" />

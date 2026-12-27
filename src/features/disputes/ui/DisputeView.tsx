@@ -36,7 +36,13 @@ export interface DisputeValues {
 }
 
 export interface DisputeViewProps {
-  mission: { technicianName: string; detail: string; reference: string; held: number | null };
+  mission: {
+    technicianName: string;
+    photo?: string | null;
+    detail: string;
+    reference: string;
+    held: number | null;
+  };
   reasons: readonly DisputeReasonOption[];
   submitting?: boolean;
   formError?: string | null;
@@ -86,7 +92,7 @@ export function DisputeView(props: DisputeViewProps) {
         </View>
       }
     >
-      <TopBar title={t('disputes:open.title')} align="center" onBack={props.onCancel} />
+      <TopBar title={t('disputes:open.title')} align="center" close onBack={props.onCancel} />
       <View style={{ paddingHorizontal: 20, paddingTop: 12, gap: 16 }}>
         <Banner tone="danger" icon="shield" message={t('disputes:open.secured')} />
         {props.formError ? <Banner tone="danger" message={props.formError} /> : null}
@@ -104,7 +110,7 @@ export function DisputeView(props: DisputeViewProps) {
             backgroundColor: theme.colors.surface,
           }}
         >
-          <Avatar name={props.mission.technicianName} size={40} />
+          <Avatar name={props.mission.technicianName} uri={props.mission.photo} size={40} />
           <View style={{ flex: 1 }}>
             <Text variant="labelStrong">
               {props.mission.technicianName} · {props.mission.detail}
@@ -129,7 +135,6 @@ export function DisputeView(props: DisputeViewProps) {
                 label={item.label}
                 hint={item.hint}
                 icon={item.icon}
-                color={theme.colors.danger}
                 selected={reason === item.key}
                 onPress={() => setReason(item.key)}
               />

@@ -2,11 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { describeError, normalizeError } from '@/core/errors';
 import { useSession } from '@/core/session';
-import { useActiveMission, type ActiveMission } from '@/features/matching';
+import { directionsUrl, useActiveMission, type ActiveMission } from '@/features/matching';
 import { useTheme } from '@/core/theme';
 import { FormField } from '@/shared/forms';
 import {
@@ -14,6 +14,7 @@ import {
   Button,
   Card,
   EmptyState,
+  GeoMap,
   ListRow,
   Pill,
   QueryGate,
@@ -31,7 +32,9 @@ import {
   useShareMyPosition,
   useUpdateJobStatus,
 } from '../hooks/useMissions';
-import { isJobClosed, nextStatusOf, toneOf } from '../model/jobStatus';
+import { pointOf, useApproach } from '../hooks/useApproach';
+import { useLivePosition } from '../hooks/useLivePosition';
+import { isJobClosed, isMissionLive, nextStatusOf, toneOf } from '../model/jobStatus';
 import { completionFormSchema, type JobPhase } from '../schemas/missionSchemas';
 import { MissionPhasesCard } from './MissionPhasesCard';
 import { MissionTimeline } from './MissionTimeline';
@@ -132,6 +135,9 @@ function MissionCockpit({
   const createJob = useCreateJob();
   const updateStatus = useUpdateJobStatus(job?.id ?? '');
   const sharePosition = useShareMyPosition();
+  const { status: live, position } = useLivePosition(job ? isMissionLive(job.status) : false);
+  const destination = pointOf(mission.address);
+  const approach = useApproach(job?.id ?? null, position, destination, job?.status === 'en_route');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -144,6 +150,12 @@ function MissionCockpit({
   const technicianId = useSession((state) => state.user?.id ?? null);
   const place = [mission.address?.address, mission.address?.city].filter(Boolean).join(', ');
   const next = job ? nextStatusOf(job.status) : null;
+  const { settlement, quote, travel } = mission;
+  // `undefined` : serveur ancien, qui n'impose pas le blocage préalable des fonds.
+  const awaitingFunds =
+    next === 'in_progress' &&
+    settlement !== undefined &&
+    (settlement?.status ?? 'unpaid') === 'unpaid';
   const phases: JobPhase[] = (job?.phases ?? []).map((phase) => ({
     title: phase.title,
     status: phase.status,
@@ -169,8 +181,9 @@ function MissionCockpit({
     reset();
     try {
       await updateStatus.mutateAsync({ status });
-    } catch {
-      setError(t('missions:cockpit.updateFailed'));
+    } catch (cause) {
+      // Le serveur explique son refus (devis non accepté) : son message prime.
+      setError(normalizeError(cause).serverMessage ?? t('missions:cockpit.updateFailed'));
     }
   };
 
@@ -272,35 +285,28 @@ function MissionCockpit({
               </Text>
             ) : null}
             <Text variant="section" tone="primary" style={{ fontFamily: theme.fontFamily.display }}>
-              {t('missions:cockpit.amount', { amount: formatAmount(mission.price) })}
+              {settlement
+                ? t(`missions:cockpit.settlement.${settlement.status}`, {
+                    amount: formatAmount(settlement.amount),
+                  })
+                : t('missions:cockpit.amount', { amount: formatAmount(mission.price) })}
             </Text>
+            {travel ? (
+              <Text variant="label">
+                {t(`missions:cockpit.travel.${travel.status}`, {
+                  amount: formatAmount(travel.amount),
+                })}
+              </Text>
+            ) : null}
+            {settlement ? null : (
+              <Text variant="caption" tone="muted">
+                {t('missions:cockpit.amountHint')}
+              </Text>
+            )}
           </View>
         </Card>
 
-        {mission.client || place ? (
-          <Card padding={0}>
-            {mission.client ? (
-              <ListRow
-                icon="user"
-                title={t('missions:cockpit.client', { name: mission.client.name })}
-              />
-            ) : null}
-            {place ? (
-              <ListRow
-                icon="pin"
-                divider={Boolean(mission.client)}
-                title={t('missions:cockpit.place', { place })}
-              />
-            ) : null}
-          </Card>
-        ) : null}
-
-        {job ? (
-          <Card padding={16}>
-            <MissionTimeline status={job.status} />
-          </Card>
-        ) : null}
-
+        {/* L'action attendue précède la carte : elle reste visible sans défiler. */}
         {error ? <Banner tone="danger" message={error} /> : null}
         {notice ? <Banner tone="success" message={notice} /> : null}
 
@@ -313,6 +319,42 @@ function MissionCockpit({
             onPress={() => void start()}
             loading={createJob.isPending}
           />
+        ) : awaitingFunds ? (
+          <>
+            <Banner
+              tone="warning"
+              message={
+                settlement
+                  ? t('missions:cockpit.awaitingPayment')
+                  : quote?.status === 'countered'
+                    ? t('missions:cockpit.quoteCountered', {
+                        amount: formatAmount(quote.counter_amount ?? 0),
+                      })
+                    : t(
+                        quote?.status === 'sent'
+                          ? 'missions:cockpit.quoteSent'
+                          : quote?.status === 'rejected'
+                            ? 'missions:cockpit.quoteRejected'
+                            : 'missions:cockpit.awaitingQuote',
+                      )
+              }
+            />
+            {onOpenQuotes && !settlement ? (
+              <Button
+                label={t(
+                  quote?.status === 'countered'
+                    ? 'missions:cockpit.answerCounter'
+                    : quote?.status === 'sent'
+                      ? 'missions:cockpit.quotes'
+                      : 'missions:cockpit.writeQuote',
+                )}
+                icon="file"
+                size="lg"
+                full
+                onPress={() => onOpenQuotes(mission.request.id)}
+              />
+            ) : null}
+          </>
         ) : next === 'completed' ? (
           <Button
             label={t('missions:cockpit.advance.completed')}
@@ -364,7 +406,74 @@ function MissionCockpit({
           </Card>
         ) : null}
 
-        {job && !isJobClosed(job.status) ? (
+        {destination && !isJobClosed(job?.status ?? 'pending') ? (
+          <Card padding={0} style={{ overflow: 'hidden' }}>
+            <View style={{ height: 240 }}>
+              <GeoMap
+                testID="carte-mission"
+                pins={position ? [{ id: 'moi', label: t('missions:cockpit.me'), ...position }] : []}
+                you={destination}
+                route={approach.path}
+              />
+            </View>
+            <View style={{ padding: 14, gap: 10 }}>
+              <Text variant="label" tone="muted">
+                {approach.summary ??
+                  t(
+                    job && isMissionLive(job.status)
+                      ? job.status === 'en_route'
+                        ? 'missions:cockpit.locating'
+                        : 'missions:cockpit.onSite'
+                      : 'missions:cockpit.mapHint',
+                  )}
+              </Text>
+              <Button
+                label={t('missions:cockpit.directions')}
+                icon="location"
+                variant="soft"
+                full
+                onPress={() => void Linking.openURL(directionsUrl(destination))}
+              />
+            </View>
+          </Card>
+        ) : null}
+
+        {mission.client || place ? (
+          <Card padding={0}>
+            {mission.client ? (
+              <ListRow
+                icon="user"
+                title={t('missions:cockpit.client', { name: mission.client.name })}
+              />
+            ) : null}
+            {place ? (
+              <ListRow
+                icon="pin"
+                divider={Boolean(mission.client)}
+                title={t('missions:cockpit.place', { place })}
+              />
+            ) : null}
+          </Card>
+        ) : null}
+
+        {job ? (
+          <Card padding={16}>
+            <MissionTimeline status={job.status} />
+          </Card>
+        ) : null}
+
+        {live === 'sharing' ? (
+          <Banner tone="success" icon="location" message={t('missions:cockpit.live')} />
+        ) : null}
+        {live === 'denied' && !error ? (
+          <Banner
+            tone="warning"
+            message={t('missions:cockpit.liveDenied')}
+            onPress={openAppSettings}
+          />
+        ) : null}
+
+        {job && !isJobClosed(job.status) && live !== 'sharing' ? (
           <>
             <Button
               label={t('missions:cockpit.sharePosition')}
@@ -388,7 +497,7 @@ function MissionCockpit({
 
       {actions.length > 0 ? (
         <Section>
-          <View style={{ paddingHorizontal: 20 }}>
+          <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
             <Card padding={0}>
               {actions.map((action, index) => (
                 <ListRow

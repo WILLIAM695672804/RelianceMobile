@@ -1,16 +1,31 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { describeError, normalizeError } from '@/core/errors';
 import { useSession } from '@/core/session';
 import { useRequest } from '@/features/requests';
-import { formatDate } from '@/shared/format';
+import { formatAmount, formatDate } from '@/shared/format';
 import type { LineItem } from '@/shared/model';
-import { BackButton, EmptyState, QueryGate, Screen, useToast } from '@/shared/ui';
+import {
+  BackButton,
+  Button,
+  ConfirmSheet,
+  EmptyState,
+  QueryGate,
+  Screen,
+  useToast,
+} from '@/shared/ui';
 
-import { useAcceptQuote, useRejectQuote, useRequestQuotes } from '../hooks/useBilling';
+import {
+  useAcceptQuote,
+  useNegotiateQuote,
+  useRejectQuote,
+  useRequestQuotes,
+} from '../hooks/useBilling';
 import { isQuoteDecidable } from '../model/quoteStatus';
 import type { Quote } from '../schemas/billingSchemas';
+import { NegotiationCard } from '../ui/NegotiationCard';
 import { QuoteView, type QuoteDocument } from '../ui/QuoteView';
 
 /**
@@ -51,10 +66,22 @@ export interface ClientQuoteContainerProps {
   onBack: () => void;
   /** Devis accepté : la facture est émise et le séquestre bloqué. */
   onAccepted: () => void;
+  /** Recharge du portefeuille, lorsque le solde ne couvre pas le devis. */
+  onTopUp: () => void;
+  /** Désaccord : annulation de la mission. */
+  onCancelMission: () => void;
 }
 
+const PAYMENT_REQUIRED = 402;
+
 /** Devis formel du client : acceptation (séquestre bloqué) ou refus. */
-export function ClientQuoteContainer({ requestId, onBack, onAccepted }: ClientQuoteContainerProps) {
+export function ClientQuoteContainer({
+  requestId,
+  onBack,
+  onAccepted,
+  onTopUp,
+  onCancelMission,
+}: ClientQuoteContainerProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const clientName = useSession((state) => state.user?.name ?? '');
@@ -62,6 +89,8 @@ export function ClientQuoteContainer({ requestId, onBack, onAccepted }: ClientQu
   const request = useRequest(requestId);
   const accept = useAcceptQuote();
   const reject = useRejectQuote();
+  const negotiate = useNegotiateQuote();
+  const [shortage, setShortage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<'accept' | 'reject' | null>(null);
 
   const decide = async (quote: Quote, decision: 'accept' | 'reject') => {
@@ -73,13 +102,25 @@ export function ClientQuoteContainer({ requestId, onBack, onAccepted }: ClientQu
         onAccepted();
       } else {
         await reject.mutateAsync(quote.id);
+        // L'écran reste ouvert : il propose d'attendre un autre devis ou d'annuler.
         toast.show({ kind: 'info', title: t('billing:quotes.rejected') });
-        onBack();
       }
     } catch (error) {
-      toast.show({ kind: 'error', title: describeError(normalizeError(error), t) });
+      const appError = normalizeError(error);
+      const message = describeError(appError, t);
+      if (appError.status === PAYMENT_REQUIRED) setShortage(message);
+      else toast.show({ kind: 'error', title: message });
     } finally {
       setSubmitting(null);
+    }
+  };
+
+  const counter = async (quote: Quote, amount: number, message: string | null) => {
+    try {
+      await negotiate.mutateAsync({ quoteId: quote.id, amount, message });
+      toast.show({ kind: 'success', title: t('billing:negotiation.sent') });
+    } catch (error) {
+      toast.show({ kind: 'error', title: describeError(normalizeError(error), t) });
     }
   };
 
@@ -88,14 +129,46 @@ export function ClientQuoteContainer({ requestId, onBack, onAccepted }: ClientQu
       {() => {
         const quote = pendingQuote(quotes.data ?? []);
         if (!quote) {
+          const countered = quotes.data?.find((item) => item.status === 'countered');
+          const accepted = quotes.data?.some((item) => item.status === 'accepted');
+          const rejected = !accepted && quotes.data?.some((item) => item.status === 'rejected');
           return (
             <Screen testID="devis-vide">
               <BackButton onPress={onBack} />
               <EmptyState
                 icon="file"
-                title={t('billing:quoteView.noneTitle')}
-                message={t('billing:quotes.emptyClient')}
+                title={t(
+                  countered
+                    ? 'billing:negotiation.waitingTitle'
+                    : rejected
+                      ? 'billing:negotiation.rejectedTitle'
+                      : 'billing:quoteView.noneTitle',
+                )}
+                message={
+                  countered
+                    ? t('billing:negotiation.waiting', {
+                        amount: formatAmount(countered.counter_amount ?? 0),
+                        total: formatAmount(countered.total_amount),
+                      })
+                    : t(
+                        rejected
+                          ? 'billing:negotiation.rejected'
+                          : accepted
+                            ? 'billing:negotiation.alreadyAccepted'
+                            : 'billing:quotes.emptyClient',
+                      )
+                }
               />
+              {countered || rejected ? (
+                <View style={{ paddingHorizontal: 20, paddingBottom: 20 }}>
+                  <Button
+                    label={t('billing:negotiation.cancelMission')}
+                    variant="ghost"
+                    full
+                    onPress={onCancelMission}
+                  />
+                </View>
+              ) : null}
             </Screen>
           );
         }
@@ -103,7 +176,11 @@ export function ClientQuoteContainer({ requestId, onBack, onAccepted }: ClientQu
         const document: QuoteDocument = {
           reference: `#${quote.id.slice(0, 8).toUpperCase()}`,
           validUntil: quote.valid_until ? formatDate(quote.valid_until) : null,
-          issuer: { name: quote.issuer?.name ?? '', role: t('billing:quoteView.issuerRole') },
+          issuer: {
+            name: quote.issuer?.name ?? '',
+            photo: quote.issuer?.avatar_url,
+            role: t('billing:quoteView.issuerRole'),
+          },
           recipient: {
             name: clientName,
             place: [address?.address, address?.city].filter(Boolean).join(', '),
@@ -116,13 +193,42 @@ export function ClientQuoteContainer({ requestId, onBack, onAccepted }: ClientQu
           conditions: [t('billing:quoteView.escrowCondition')],
         };
         return (
-          <QuoteView
-            quote={document}
-            submitting={submitting}
-            onBack={onBack}
-            onAccept={() => void decide(quote, 'accept')}
-            onReject={() => void decide(quote, 'reject')}
-          />
+          <>
+            <QuoteView
+              quote={document}
+              submitting={submitting}
+              onBack={onBack}
+              onAccept={() => void decide(quote, 'accept')}
+              onReject={() => void decide(quote, 'reject')}
+              negotiation={
+                <>
+                  <NegotiationCard
+                    key={`${quote.id}-${quote.total_amount}`}
+                    total={quote.total_amount}
+                    submitting={negotiate.isPending}
+                    onSubmit={(amount, message) => void counter(quote, amount, message)}
+                  />
+                  <Button
+                    label={t('billing:negotiation.cancelMission')}
+                    variant="ghost"
+                    full
+                    onPress={onCancelMission}
+                  />
+                </>
+              }
+            />
+            <ConfirmSheet
+              visible={shortage !== null}
+              title={t('billing:quoteView.shortageTitle')}
+              message={shortage ?? ''}
+              confirmLabel={t('billing:quoteView.topUp')}
+              onConfirm={() => {
+                setShortage(null);
+                onTopUp();
+              }}
+              onCancel={() => setShortage(null)}
+            />
+          </>
         );
       }}
     </QueryGate>

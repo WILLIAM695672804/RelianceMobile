@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import MockAdapter from 'axios-mock-adapter';
-import { Linking } from 'react-native';
 
 import { createSessionStore } from '@/core/session';
 import login2faRequired from '@/test/fixtures/auth/login-2fa-required.json';
@@ -8,7 +7,6 @@ import loginSuccess from '@/test/fixtures/auth/login-success.json';
 import { createTestProviders } from '@/test/render';
 
 import { authTranslations } from '../i18n';
-import { useChosenRole } from '../model/chosenRole';
 import { LoginContainer } from './LoginContainer';
 
 async function setup(options: { expired?: boolean } = {}) {
@@ -17,13 +15,11 @@ async function setup(options: { expired?: boolean } = {}) {
   const providers = createTestProviders({ sessionStore, translations: [authTranslations] });
   const mock = new MockAdapter(providers.api);
   const onForgotPassword = jest.fn();
-  await render(
-    <LoginContainer webUrl="https://reliance.example" onForgotPassword={onForgotPassword} />,
-    {
-      wrapper: providers.TestProviders,
-    },
-  );
-  return { ...providers, mock, onForgotPassword, user: userEvent.setup() };
+  const onRegister = jest.fn();
+  await render(<LoginContainer onForgotPassword={onForgotPassword} onRegister={onRegister} />, {
+    wrapper: providers.TestProviders,
+  });
+  return { ...providers, mock, onForgotPassword, onRegister, user: userEvent.setup() };
 }
 
 async function fillCredentials(email = 'technicien@example.test', password = 'secret') {
@@ -129,15 +125,13 @@ describe('LoginContainer', () => {
     ).toBeOnTheScreen();
   });
 
-  it('ouvre l’inscription web du rôle choisi et le mot de passe oublié', async () => {
-    useChosenRole.setState({ role: 'agence' });
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-    const { onForgotPassword, user } = await setup();
+  it('relaie la création de compte et le mot de passe oublié', async () => {
+    const { onForgotPassword, onRegister, user } = await setup();
 
     await user.press(screen.getByRole('link', { name: 'Créer un compte' }));
     await user.press(screen.getByRole('link', { name: 'Mot de passe oublié ?' }));
 
-    expect(openURL).toHaveBeenCalledWith('https://reliance.example/inscription/agence');
+    expect(onRegister).toHaveBeenCalledTimes(1);
     expect(onForgotPassword).toHaveBeenCalledTimes(1);
   });
 });

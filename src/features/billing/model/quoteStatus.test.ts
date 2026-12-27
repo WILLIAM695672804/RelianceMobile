@@ -9,7 +9,15 @@ import {
 
 describe('modèle des devis', () => {
   it('énumère les statuts et leur ton', () => {
-    expect(QUOTE_STATUSES).toEqual(['draft', 'sent', 'accepted', 'rejected', 'expired']);
+    expect(QUOTE_STATUSES).toEqual([
+      'draft',
+      'sent',
+      'countered',
+      'accepted',
+      'rejected',
+      'expired',
+      'superseded',
+    ]);
     expect(quoteToneOf('accepted')).toBe('success');
     expect(quoteToneOf('rejected')).toBe('danger');
     expect(quoteToneOf('inconnu')).toBe('neutral');

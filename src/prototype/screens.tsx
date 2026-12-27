@@ -12,16 +12,17 @@ import {
 import type { UploadFile } from '@/core/api';
 
 import { AgencyDashboardView, AssignView, TeamView } from '@/features/agency';
-import { ForgotPasswordView, LoginView, OnboardingView, RoleSelectView } from '@/features/auth';
+import { ForgotPasswordView, LoginView, OnboardingView } from '@/features/auth';
 import { InvoiceView, QuoteView } from '@/features/billing';
 import { ChatView, InboxView, type ChatItem } from '@/features/chat';
 import { MapView, SearchView, TechProfileView } from '@/features/directory';
 import { DisputeView } from '@/features/disputes';
 import { KycCaptureView, KycStartView, KycStatusView, type KycShot } from '@/features/kyc';
-import { MatchingView } from '@/features/matching';
+import { IncomingRequestView, MatchingView } from '@/features/matching';
 import {
   CancelView,
   MissionClosedView,
+  MissionTrackerCard,
   TechHomeView,
   TrackingView,
   ValidationView,
@@ -38,6 +39,7 @@ import { useToast } from '@/shared/ui';
 import notificationsFixture from '@/test/fixtures/notifications/notifications.json';
 
 import { WebOnlyView } from '../bootstrap/screens/WebOnlyView';
+import { openSignUp } from '../bootstrap/openSignUp';
 import { EmptyStatesGallery, ToastsGallery } from './galleries';
 import {
   ACTIVE,
@@ -166,21 +168,12 @@ export function PrototypeScreen({ name }: { name: string }): ReactElement {
   switch (name) {
     // ── Accès ────────────────────────────────────────────────────────────────────
     case 'onboarding':
-      return <OnboardingView onFinish={() => go.to('role')} onSkip={() => go.to('login')} />;
-    case 'role':
-      return (
-        <RoleSelectView
-          onSelect={(role) => {
-            proto.setRole(role);
-            go.to('login');
-          }}
-          onSignIn={() => go.to('login')}
-        />
-      );
+      return <OnboardingView onFinish={() => go.to('login')} onSkip={() => go.to('login')} />;
     case 'login':
       return (
         <LoginView
           step={loginStep}
+          social={{ providers: ['google', 'apple'], frozen: true, onPress: noop }}
           submitting={false}
           onSubmitCredentials={(values) =>
             values.email.includes('2fa') ? setLoginStep('twoFactor') : home()
@@ -188,13 +181,7 @@ export function PrototypeScreen({ name }: { name: string }): ReactElement {
           onSubmitCode={home}
           onBackToCredentials={() => setLoginStep('credentials')}
           onForgotPassword={() => go.to('forgot')}
-          onRegister={() =>
-            toast.show({
-              kind: 'info',
-              title: 'Inscription',
-              body: 'Ouvre la page d’inscription du site web.',
-            })
-          }
+          onRegister={openSignUp}
           onBack={go.back}
         />
       );
@@ -219,7 +206,22 @@ export function PrototypeScreen({ name }: { name: string }): ReactElement {
           categories={CATEGORIES}
           nearby={{ count: 12, area: 'Quartier Bastos · 2 km autour' }}
           recommended={TECHS}
-          active={ACTIVE}
+          active={null}
+          tracker={
+            <MissionTrackerCard
+              person={ACTIVE.technicianName}
+              title={ACTIVE.title}
+              status="En route"
+              detail="Dans 8 minutes · 1,2 km"
+              step={2}
+              stepCount={5}
+              technicianAt={{ latitude: 3.8923, longitude: 11.5089 }}
+              destination={{ latitude: 3.8795, longitude: 11.5174 }}
+              onOpen={() => go.to('tracking')}
+              onChat={() => go.to('chat')}
+            />
+          }
+          onAllRequests={noop}
           onNotifications={() => go.to('notifications')}
           onNewRequest={() => go.to('new-request')}
           onCategory={(slug) => go.to('new-request', { category: slug })}
@@ -292,6 +294,7 @@ export function PrototypeScreen({ name }: { name: string }): ReactElement {
           estimate={{ range: '6 000 — 12 000 FCFA', note: 'Difficulté faible' }}
           submitting={false}
           onLocate={noop}
+          onSearchPlace={async () => true}
           onPickPhoto={pickFrom('library')}
           onSubmit={() => go.to('matching')}
           onBack={go.back}
@@ -554,12 +557,40 @@ export function PrototypeScreen({ name }: { name: string }): ReactElement {
           incoming={INCOMING}
           agenda={AGENDA}
           onNotifications={() => go.to('notifications')}
+          onOpenRequest={(item) => go.to('incoming', { id: item.id })}
           onAccept={() => go.to('tech-diagnostic')}
           onDecline={() => toast.show({ kind: 'info', title: 'Demande déclinée' })}
           onOpenSlot={() => go.to('tracking')}
           onPlanning={() => go.to('planning')}
         />
       );
+    case 'incoming': {
+      const item = INCOMING.find((entry) => entry.id === params.id) ?? INCOMING[0]!;
+      return (
+        <IncomingRequestView
+          request={{
+            id: item.id,
+            title: item.category,
+            category: 'Plomberie',
+            description:
+              'L’eau coule en continu depuis ce matin. J’ai coupé l’arrivée générale en attendant.',
+            clientName: item.client,
+            message: 'Merci de passer avant 18 h si possible.',
+            price: item.price ?? 0,
+            place: 'Bastos, rue 1.842, Yaoundé',
+            coordinates: { latitude: 3.8939, longitude: 11.5121 },
+            distance: '1,4 km',
+            receivedAt: '26 décembre 2026',
+            expiresIn: '2 h 15',
+            photos: [],
+          }}
+          onAccept={() => go.to('tech-diagnostic')}
+          onRefuse={go.back}
+          onDirections={noop}
+          onBack={go.back}
+        />
+      );
+    }
     case 'tech-diagnostic':
       return (
         <DiagnosticView
@@ -592,7 +623,8 @@ export function PrototypeScreen({ name }: { name: string }): ReactElement {
           shot={shot}
           step={shot === 'selfie' ? 3 : 2}
           photo={photo}
-          onCapture={pickFrom('camera')}
+          canPickFile
+          onCapture={(source) => pickFrom(source === 'camera' ? 'camera' : 'library')()}
           onPhoto={setPhoto}
           onNext={() =>
             nextShot
@@ -643,7 +675,8 @@ export function PrototypeScreen({ name }: { name: string }): ReactElement {
       return (
         <PlanningWeekView
           weekLabel="Semaine 12 · mars 2026"
-          dayLabels={['L', 'M', 'M', 'J', 'V', 'S', 'D']}
+          dayLabels={['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']}
+          dayNumbers={[16, 17, 18, 19, 20, 21, 22]}
           todayIndex={2}
           stats={[
             { label: 'Missions', value: '5', detail: '+2' },
@@ -685,6 +718,7 @@ export function PrototypeScreen({ name }: { name: string }): ReactElement {
         <AvailabilityView
           dayNames={DAY_NAMES}
           initial={AVAILABILITY}
+          pause={{ until: null, pending: false, onToggle: noop }}
           onBack={go.back}
           onSave={() => {
             toast.show({ kind: 'success', title: 'Disponibilités enregistrées' });
@@ -769,6 +803,7 @@ export function PrototypeScreen({ name }: { name: string }): ReactElement {
           destination="+237 6 99 ** ** 56"
           onBack={go.back}
           onResend={noop}
+          verifying={params.verifying === '1'}
           onComplete={() => {
             toast.show({ kind: 'success', title: 'Opération confirmée' });
             go.replace(`${ROLE_HOME[proto.role]}/wallet`);

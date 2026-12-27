@@ -16,7 +16,7 @@ export function sizeClassOf(width: number): SizeClass {
 
 /** Gouttières : 20 points sur téléphone standard, comme les maquettes Clean Lavender. */
 const GUTTERS: Record<SizeClass, number> = {
-  compact: 16,
+  compact: 20,
   medium: 20,
   expanded: 24,
   large: 32,
@@ -54,16 +54,26 @@ export function maxContentWidthFor(sizeClass: SizeClass): number | undefined {
   return MAX_CONTENT_WIDTHS[sizeClass];
 }
 
-const TYPE_SCALES: Record<SizeClass, number> = {
-  compact: 0.92,
-  medium: 1,
-  expanded: 1.08,
-  large: 1.12,
-};
+/** Largeur des maquettes, en points. */
+const DESIGN_WIDTH = 390;
+/** En deçà, le texte deviendrait illisible. */
+const MIN_TYPE_SCALE = 0.84;
 
-/** Facteur appliqué à l'échelle typographique du thème. */
-export function typeScaleFor(sizeClass: SizeClass): number {
-  return TYPE_SCALES[sizeClass];
+/** Agrandissement du système absorbé sur les écrans plus étroits que les maquettes. */
+const ABSORBED_FONT_SCALE = 1.15;
+
+/**
+ * Facteur appliqué à toute la typographie. Sous la largeur des maquettes, le texte rétrécit en
+ * proportion de l'écran, afin que les mêmes libellés tiennent sur les mêmes lignes. Un léger
+ * agrandissement demandé au système y est absorbé ; au-delà, le surplus reste honoré.
+ */
+export function typeScaleFor(width: number, fontScale = 1): number {
+  const sizeClass = sizeClassOf(width);
+  if (sizeClass === 'large') return 1.12;
+  if (sizeClass === 'expanded') return 1.08;
+  if (width >= DESIGN_WIDTH) return 1;
+  const absorbed = Math.min(ABSORBED_FONT_SCALE, Math.max(1, fontScale));
+  return Math.max(MIN_TYPE_SCALE, width / DESIGN_WIDTH) / absorbed;
 }
 
 /**

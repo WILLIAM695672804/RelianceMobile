@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { decimalSchema } from '@/core/api';
+import { quoteSummarySchema, settlementSchema, travelSchema } from '@/features/requests';
 
 import { PHASE_STATUSES, type PhaseStatus } from '../model/jobStatus';
 
@@ -57,6 +58,10 @@ export const trackingResponseSchema = z.object({ data: trackingSchema });
 /** Mission en cours du client (`GET /mission/active`). */
 export const clientMissionSchema = z.object({
   job_id: z.string().nullish(),
+  job_status: z.string().nullish(),
+  settlement: settlementSchema,
+  travel: travelSchema,
+  quote: quoteSummarySchema,
   request: z.object({
     id: z.string(),
     title: z.string(),
@@ -101,6 +106,19 @@ export const livePositionSchema = z.object({
 export type LivePosition = z.infer<typeof livePositionSchema>;
 
 export const livePositionResponseSchema = z.object({ data: livePositionSchema.nullable() });
+
+/** Itinéraire du technicien en route (`GET /jobs/{id}/route`). */
+export const jobRouteSchema = z.object({
+  /** Moteur : `osrm` (© OpenStreetMap, mention obligatoire) ou `google`. */
+  provider: z.string(),
+  polyline: z.string().min(1),
+  distance_meters: z.number(),
+  duration_seconds: z.number(),
+  computed_at: z.string(),
+});
+export type JobRoute = z.infer<typeof jobRouteSchema>;
+
+export const jobRouteResponseSchema = z.object({ data: jobRouteSchema.nullable() });
 
 export const PHASE_TITLE_MAX_LENGTH = 120;
 export const COMPLETION_NOTES_MAX_LENGTH = 2000;

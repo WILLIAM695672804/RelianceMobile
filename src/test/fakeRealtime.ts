@@ -3,7 +3,7 @@ import type { RealtimeClient } from '@/core/realtime/realtimeService';
 export interface FakeChannel {
   listen: jest.Mock;
   stopListening: jest.Mock;
-  /** Déclenche le dernier gestionnaire enregistré pour `event`. */
+  /** Déclenche les gestionnaires abonnés à `event`. */
   emit(event: string, payload: unknown): void;
 }
 
@@ -16,10 +16,13 @@ export function createFakeRealtimeClient() {
       listen: jest.fn(),
       stopListening: jest.fn(),
       emit(event, payload) {
-        const call = [...channel.listen.mock.calls]
-          .reverse()
-          .find(([registered]) => registered === event);
-        (call?.[1] as ((data: unknown) => void) | undefined)?.(payload);
+        // Comme Echo : tous les abonnés encore actifs sont appelés.
+        const stopped = new Set(channel.stopListening.mock.calls.map(([, handler]) => handler));
+        for (const [registered, handler] of channel.listen.mock.calls) {
+          if (registered === event && !stopped.has(handler)) {
+            (handler as (data: unknown) => void)(payload);
+          }
+        }
       },
     };
     channels.set(name, channel);

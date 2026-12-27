@@ -35,8 +35,8 @@ export interface TabBarProps {
 }
 
 /**
- * Barre de navigation flottante des maquettes, à la manière de Telegram : au repos, l'onglet
- * actif ne se distingue que par sa couleur ; pendant la transition seulement, une goutte de verre
+ * Barre de navigation flottante des maquettes : au repos, l'icône de l'onglet actif repose sur une
+ * pastille teintée ; pendant la transition seulement, une goutte de verre
  * se soulève sur l'onglet quitté, glisse en s'étirant vers l'onglet choisi, puis s'efface.
  */
 export function TabBar({ items, activeKey, onSelect, testID }: TabBarProps) {
@@ -134,7 +134,7 @@ export function TabBar({ items, activeKey, onSelect, testID }: TabBarProps) {
             paddingHorizontal: ROW_PADDING,
             borderRadius: theme.radius.xl,
             borderWidth: 1,
-            borderColor: theme.colors.border,
+            borderColor: theme.colors.outlineVariant,
             backgroundColor: theme.colors.surface,
           },
           theme.shadow.nav,
@@ -164,12 +164,12 @@ export function TabBar({ items, activeKey, onSelect, testID }: TabBarProps) {
                 StyleSheet.absoluteFill,
                 {
                   borderRadius: dropRadius,
-                  backgroundColor: dark ? 'rgba(42, 35, 80, 0.55)' : 'rgba(228, 220, 255, 0.55)',
+                  backgroundColor: dark ? 'rgba(80, 42, 20, 0.55)' : 'rgba(255, 226, 204, 0.55)',
                   borderWidth: 1,
-                  borderColor: dark ? 'rgba(205, 193, 255, 0.35)' : 'rgba(255, 255, 255, 0.95)',
+                  borderColor: dark ? 'rgba(255, 201, 168, 0.35)' : 'rgba(255, 255, 255, 0.95)',
                   boxShadow: dark
                     ? 'inset 0px 1px 2px rgba(255, 255, 255, 0.25), 0px 6px 18px rgba(0, 0, 0, 0.45)'
-                    : 'inset 0px 1px 2px rgba(255, 255, 255, 1), inset 0px -2px 5px rgba(95, 58, 221, 0.16), 0px 8px 20px rgba(95, 58, 221, 0.28)',
+                    : 'inset 0px 1px 2px rgba(255, 255, 255, 1), inset 0px -2px 5px rgba(194, 65, 12, 0.16), 0px 8px 20px rgba(194, 65, 12, 0.28)',
                   opacity: lift,
                 },
               ]}
@@ -233,9 +233,20 @@ function TabButton({
     focus.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }),
   );
 
-  const layer = (color: string, fontFamily: string) => (
+  const layer = (color: string, fontFamily: string, background?: string) => (
     <>
-      <Icon name={item.icon} size={22} color={color} />
+      <View
+        style={{
+          width: 52,
+          height: 30,
+          borderRadius: theme.radius.pill,
+          backgroundColor: background,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon name={item.icon} size={24} color={color} />
+      </View>
       <Text
         variant="caption"
         numberOfLines={1}
@@ -286,7 +297,7 @@ function TabButton({
             opacity: focus,
           }}
         >
-          {layer(theme.colors.onPrimaryFixed, theme.fontFamily.bodyBold)}
+          {layer(theme.colors.onPrimaryFixed, theme.fontFamily.bodyBold, theme.colors.primaryFixed)}
         </Animated.View>
       </Animated.View>
     </Pressable>

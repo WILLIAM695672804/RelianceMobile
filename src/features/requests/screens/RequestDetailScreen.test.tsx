@@ -30,7 +30,7 @@ describe('RequestDetailScreen', () => {
     expect(screen.getByText('À attribuer')).toBeOnTheScreen();
     expect(screen.getByText('Catégorie : Réparation de fuite')).toBeOnTheScreen();
     expect(screen.getByText('Adresse : Rue de la démonstration, Douala')).toBeOnTheScreen();
-    expect(screen.getByText(`Prix indicatif : 15${NBSP}000${NBSP}FCFA`)).toBeOnTheScreen();
+    expect(screen.getByText(`Estimation automatique : 15${NBSP}000${NBSP}FCFA`)).toBeOnTheScreen();
     expect(screen.getByLabelText('Photo 1')).toHaveProp('source', {
       uri: 'http://api.test/storage/requests/photos/a.png',
     });
@@ -63,6 +63,51 @@ describe('RequestDetailScreen', () => {
 
     expect(await screen.findByText('Technicien assigné : Technicien Démo')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Trouver un technicien' })).not.toBeOnTheScreen();
+  });
+
+  it('distingue le tarif proposé, puis le devis, et mène au suivi', async () => {
+    const onTrack = jest.fn();
+    const api = axios.create({ baseURL: 'http://api.test/api/v1' });
+    new MockAdapter(api).onGet('/requests/r1').reply(200, {
+      data: buildServiceRequest({ status: 'assigned', proposal_price: 1500, settlement: null }),
+    });
+    await renderWithProviders(
+      <RequestDetailScreen requestId="r1" onFindTechnicians={jest.fn()} onTrack={onTrack} />,
+      { api, translations: [requestsTranslations] },
+    );
+
+    expect(await screen.findByText(/Tarif proposé au technicien : 1.500.FCFA/)).toBeOnTheScreen();
+    expect(screen.queryByText(/15.000/)).toBeNull();
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Suivre l’intervention' }));
+    expect(onTrack).toHaveBeenCalledWith('r1');
+  });
+
+  it.each([
+    ['held', true],
+    ['paid', false],
+  ])('propose la libération seulement si les fonds sont bloqués (%s)', async (status, offered) => {
+    const api = axios.create({ baseURL: 'http://api.test/api/v1' });
+    new MockAdapter(api).onGet('/requests/r1').reply(200, {
+      data: buildServiceRequest({
+        status: 'completed',
+        counterpart: { id: 't1', name: 'Technicien Démo', role: 'technician' },
+        settlement: { status: status as 'held', amount: 25000, invoice_id: 'f1' },
+      }),
+    });
+    await renderWithProviders(
+      <RequestDetailScreen
+        requestId="r1"
+        onFindTechnicians={jest.fn()}
+        onOpenQuality={jest.fn()}
+      />,
+      { api, translations: [requestsTranslations] },
+    );
+
+    await screen.findByText('Fuite sous l’évier');
+    expect(screen.queryAllByRole('button', { name: /libérer/i })).toHaveLength(offered ? 1 : 0);
+    expect(screen.queryAllByText('Le paiement a été versé au technicien.')).toHaveLength(
+      offered ? 0 : 1,
+    );
   });
 
   it('propose de réessayer si la demande est introuvable', async () => {

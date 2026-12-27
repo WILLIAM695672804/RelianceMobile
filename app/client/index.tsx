@@ -15,8 +15,17 @@ export default function ClientHomeRoute() {
       onMap={() => router.navigate('/client/map')}
       onTech={(id) => router.push({ pathname: '/technicians/[id]', params: { id } })}
       onAllTechs={() => router.navigate('/client/annuaire')}
-      onOpenRequest={() => router.navigate('/client/suivi')}
-      onChat={() => router.navigate('/client/inbox')}
+      onOpenRequest={(id, assigned) =>
+        router.push(
+          assigned
+            ? { pathname: '/client/suivi', params: { requestId: id } }
+            : { pathname: '/requests/[id]', params: { id } },
+        )
+      }
+      onAllRequests={() => router.push('/requests')}
+      onChat={(member, subject) =>
+        router.push({ pathname: '/conversations/new', params: { member, subject } })
+      }
     />
   );
 }

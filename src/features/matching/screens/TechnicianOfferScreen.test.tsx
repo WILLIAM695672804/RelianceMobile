@@ -64,7 +64,7 @@ async function setup(
 }
 
 describe('TechnicianOfferScreen (E12)', () => {
-  it('présente le profil public sans coordonnées et préremplit le prix indicatif', async () => {
+  it('présente le profil public sans coordonnées et préremplit son tarif', async () => {
     await setup();
 
     expect(await screen.findByText('Technicien Démo')).toBeOnTheScreen();
@@ -77,8 +77,8 @@ describe('TechnicianOfferScreen (E12)', () => {
     expect(screen.getByText('5,0 / 5 — Client Démo')).toBeOnTheScreen();
     expect(screen.getByText('Travail soigné.')).toBeOnTheScreen();
     expect(screen.queryByText('technicien@example.test')).not.toBeOnTheScreen();
-    expect(screen.getByText(`Prix indicatif estimé : 15${NBSP}000${NBSP}FCFA`)).toBeOnTheScreen();
-    expect(screen.getByLabelText('Prix proposé (FCFA)')).toHaveDisplayValue('15000');
+    expect(screen.getByText(`Estimation automatique : 15${NBSP}000${NBSP}FCFA`)).toBeOnTheScreen();
+    expect(screen.getByLabelText('Prix proposé (FCFA)')).toHaveDisplayValue('9000');
   });
 
   it('envoie la proposition puis rend la main', async () => {

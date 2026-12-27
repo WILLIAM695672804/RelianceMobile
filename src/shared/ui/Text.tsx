@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Text as NativeText, type StyleProp, type TextStyle } from 'react-native';
+import { StyleSheet, Text as NativeText, type StyleProp, type TextStyle } from 'react-native';
 
 import { MAX_FONT_SCALE, useResponsive } from '@/core/responsive';
 import { useTheme, type Theme } from '@/core/theme';
@@ -79,6 +79,12 @@ export interface TextProps {
   testID?: string;
 }
 
+/** Interligne minimal, rapporté au corps. */
+const MIN_LINE_RATIO = 1.22;
+
+/** Au demi-point : un arrondi à l'entier fausserait les petits corps. */
+const round = (value: number) => Math.round(value * 2) / 2;
+
 /** Texte du système : variante typographique, tonalité, mise à l'échelle adaptative plafonnée. */
 export function Text({
   children,
@@ -97,6 +103,12 @@ export function Text({
   const theme = useTheme();
   const { typeScale } = useResponsive();
   const spec = TEXT_VARIANTS[variant];
+  // Une taille imposée par l'écran suit la même échelle que les variantes.
+  const custom = StyleSheet.flatten(style) as TextStyle | undefined;
+  const size = custom?.fontSize ?? spec.size;
+  // Android rogne les jambages (g, j, p) d'un interligne trop serré.
+  const lineHeight = Math.max(custom?.lineHeight ?? spec.lineHeight, size * MIN_LINE_RATIO);
+  const scaled = { fontSize: round(size * typeScale), lineHeight: round(lineHeight * typeScale) };
   return (
     <NativeText
       testID={testID}
@@ -110,14 +122,13 @@ export function Text({
       style={[
         {
           fontFamily: theme.fontFamily[spec.font],
-          fontSize: Math.round(spec.size * typeScale),
-          lineHeight: Math.round(spec.lineHeight * typeScale),
           letterSpacing: spec.letterSpacing,
           textTransform: spec.uppercase ? 'uppercase' : undefined,
           color: theme.colors[COLOR_BY_TONE[tone]],
           textAlign: align,
         },
         style,
+        scaled,
       ]}
     >
       {children}

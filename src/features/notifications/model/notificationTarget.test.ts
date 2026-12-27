@@ -19,7 +19,7 @@ describe('notificationTarget', () => {
   });
 
   it('ouvre la demande côté client et la mission côté technicien', () => {
-    const item = notification({ type: 'quote_received', request_id: 'r1' });
+    const item = notification({ type: 'job_status', request_id: 'r1' });
     expect(notificationTarget(item, 'client')).toEqual({ kind: 'request', id: 'r1' });
     expect(notificationTarget(item, 'technicien')).toEqual({ kind: 'mission' });
     expect(notificationTarget(notification({ job_id: 'j1' }), 'technicien')).toEqual({
@@ -27,10 +27,15 @@ describe('notificationTarget', () => {
     });
   });
 
+  it('ouvre les devis lorsqu’une réponse est attendue', () => {
+    const item = notification({ type: 'quote_countered', request_id: 'r1' });
+    expect(notificationTarget(item, 'technicien')).toEqual({ kind: 'quotes', id: 'r1' });
+  });
+
   it('mène le technicien à ses propositions', () => {
     expect(
       notificationTarget(notification({ type: 'proposal', proposal_id: 'p1' }), 'technicien'),
-    ).toEqual({ kind: 'proposals' });
+    ).toEqual({ kind: 'proposal', id: 'p1' });
   });
 
   it('ne propose rien sans identifiant exploitable', () => {

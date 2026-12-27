@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { MAX_FONT_SCALE, MIN_TOUCH_TARGET } from '@/core/responsive';
+import { MAX_FONT_SCALE, MIN_TOUCH_TARGET, useResponsive } from '@/core/responsive';
 import { useTheme } from '@/core/theme';
 
 import { Icon } from './Icon';
@@ -29,6 +29,7 @@ export function SearchBar({
   testID,
 }: SearchBarProps) {
   const theme = useTheme();
+  const { typeScale } = useResponsive();
   const { t } = useTranslation();
   return (
     <View
@@ -72,7 +73,7 @@ export function SearchBar({
             flex: 1,
             padding: 0,
             fontFamily: theme.fontFamily.body,
-            fontSize: 14,
+            fontSize: 14 * typeScale,
             color: theme.colors.text,
           }}
         />
@@ -93,7 +94,7 @@ export function SearchBar({
             marginRight: 4,
           }}
         >
-          <Icon name="close" size={11} strokeWidth={3} color={theme.colors.background} />
+          <Icon name="close" size={11} color={theme.colors.background} />
         </Pressable>
       ) : null}
     </View>

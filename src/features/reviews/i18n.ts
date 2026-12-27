@@ -4,6 +4,7 @@ const fr = {
   standing: {
     title: 'Réputation',
     rank: 'Rang actuel',
+    pointsUnit: 'points',
     points_one: '{{count}} point',
     points_other: '{{count}} points',
     toNext: 'Encore {{count}} points pour le rang {{rank}}',
@@ -127,6 +128,7 @@ const en: typeof fr = {
   standing: {
     title: 'Reputation',
     rank: 'Current rank',
+    pointsUnit: 'points',
     points_one: '{{count}} point',
     points_other: '{{count}} points',
     toNext: '{{count}} more points for the {{rank}} rank',

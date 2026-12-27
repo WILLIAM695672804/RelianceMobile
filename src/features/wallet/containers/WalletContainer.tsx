@@ -25,10 +25,11 @@ export function toMovement(transaction: Transaction, label: string): WalletMovem
 /** Libellé d'un fonds réservé : le serveur y inscrit une référence technique (`invoice:<id>`). */
 export function holdLabel(
   reason: string | null | undefined,
-  labels: { invoice: string; fallback: string },
+  labels: { invoice: string; travel: string; fallback: string },
 ): string {
   if (!reason) return labels.fallback;
   if (reason.startsWith('invoice:')) return labels.invoice;
+  if (reason.startsWith('travel:')) return labels.travel;
   return /^[\w-]+:[0-9a-f-]{8,}/i.test(reason) ? labels.fallback : reason;
 }
 
@@ -68,6 +69,7 @@ export function WalletContainer({ onTopUp, onWithdraw, onMovement, onBack }: Wal
                 hold,
                 holdLabel(hold.reason, {
                   invoice: t('wallet:holdInvoice'),
+                  travel: t('wallet:holdTravel'),
                   fallback: t('wallet:transaction.hold'),
                 }),
               ),

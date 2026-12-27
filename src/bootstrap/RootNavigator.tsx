@@ -3,13 +3,16 @@ import { Stack } from 'expo-router';
 import { computeGuards, useSession } from '@/core/session';
 import { PROTOTYPE_ENABLED } from '@/prototype/flag';
 
+import { useIntro } from './intro';
 import { RealtimeBridge } from './RealtimeBridge';
 
 /** Navigateur racine : chaque espace n'est accessible que si sa garde est vraie. */
 export function RootNavigator() {
   const status = useSession((state) => state.status);
   const user = useSession((state) => state.user);
-  const guards = computeGuards({ status, user });
+  const introDone = useIntro((state) => state.done);
+  // L'écran de lancement reste affiché jusqu'au terme de son animation.
+  const guards = computeGuards({ status: introDone ? status : 'unknown', user });
 
   if (PROTOTYPE_ENABLED) {
     // Prototype de la refonte : aucune garde de session, données d'exemple.
@@ -60,6 +63,8 @@ export function RootNavigator() {
         </Stack.Protected>
         {/* Textes légaux : consultables avant comme après la connexion. */}
         <Stack.Screen name="legal/[kind]" />
+        {/* Retour de Google ou d'Apple : le lien peut aussi ouvrir l'application à froid. */}
+        <Stack.Screen name="social" />
       </Stack>
       <RealtimeBridge />
     </>

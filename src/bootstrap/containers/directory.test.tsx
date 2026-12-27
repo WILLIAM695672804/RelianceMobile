@@ -154,8 +154,8 @@ describe('réputation', () => {
       <LeaderboardContainer selfId={null} onBack={jest.fn()} onOpen={onOpen} />,
       { api: client, translations },
     );
-    const entries = await screen.findAllByRole('button', { name: /Technicien Démo/ });
-    await userEvent.setup().press(entries[0]!);
+    // Le podium place le premier au centre : on le désigne par son rang, non par sa position.
+    await userEvent.setup().press(await screen.findByRole('button', { name: /^1\. / }));
     expect(onOpen).toHaveBeenCalledWith(technicians.data[0]!.id);
   });
 });

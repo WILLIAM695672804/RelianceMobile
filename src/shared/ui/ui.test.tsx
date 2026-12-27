@@ -8,7 +8,7 @@ import { Button } from './Button';
 import { Card } from './Card';
 import { Fab } from './Fab';
 import { Field } from './Field';
-import { Icon, strokeFor } from './Icon';
+import { Icon } from './Icon';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import { Pill } from './Pill';
 import { Screen } from './Screen';
@@ -26,7 +26,7 @@ describe('Text', () => {
     expect(screen.getByText('Bienvenue')).toHaveStyle({
       fontSize: 32,
       fontFamily: 'PlusJakartaSans_700Bold',
-      color: '#5f3add',
+      color: '#c2410c',
     });
   });
 
@@ -39,10 +39,21 @@ describe('Text', () => {
 });
 
 describe('Icon', () => {
-  it('suit le trait des maquettes selon la taille', () => {
-    expect(strokeFor(14)).toBe(2);
-    expect(strokeFor(18)).toBe(1.85);
-    expect(strokeFor(22)).toBe(1.75);
+  /** Remplissages des tracés, dans l'ordre du dessin. */
+  const fills = () =>
+    screen
+      .getByTestId('icone', { includeHiddenElements: true })
+      .queryAll((node) => node.type === 'RNSVGPath')
+      .map((node) => (node.props.fill as { payload: number }).payload);
+
+  it('porte l’accent orange sur une couleur neutre', async () => {
+    await renderWithProviders(<Icon name="wallet" testID="icone" />);
+    expect(fills()).toEqual([0xff17161f, 0xffff6b00]);
+  });
+
+  it('reste monochrome sur une couleur sémantique ou un fond orange', async () => {
+    await renderWithProviders(<Icon name="wallet" tone="onPrimary" testID="icone" />);
+    expect(fills()).toEqual([0xffffffff, 0xffffffff]);
   });
 
   it('devient porteuse de sens lorsqu’un libellé est fourni', async () => {
@@ -78,7 +89,7 @@ describe('Button', () => {
   it('dessine la variante primaire sur l’accent', async () => {
     await renderWithProviders(<Button label="Valider" testID="valider" />);
     expect(screen.getByTestId('valider')).toHaveStyle({
-      backgroundColor: '#5f3add',
+      backgroundColor: '#c2410c',
       borderRadius: 9999,
       height: 44,
     });
@@ -170,7 +181,7 @@ describe('Avatar', () => {
   it('affiche les initiales sur l’accent', async () => {
     await renderWithProviders(<Avatar name="Paul Mbarga" testID="avatar" />);
     expect(screen.getByText('PM')).toBeOnTheScreen();
-    expect(screen.getByTestId('avatar')).toHaveStyle({ backgroundColor: '#5f3add', width: 40 });
+    expect(screen.getByTestId('avatar')).toHaveStyle({ backgroundColor: '#c2410c', width: 40 });
   });
 
   it('dessine le gabarit rayé à la couleur de la personne', async () => {

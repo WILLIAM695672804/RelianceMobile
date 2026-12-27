@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useResponsive } from '@/core/responsive';
@@ -24,6 +24,14 @@ export interface ScreenProps {
   /** Tirer pour rafraîchir (contenu défilant seulement). */
   onRefresh?: () => void;
   refreshing?: boolean;
+  /** Le contenu monte sous la barre d'état, dont les icônes passent en clair (en-tête sombre). */
+  darkHeader?: boolean;
+  /** Le contenu (carte) monte sous la barre d'état, sans changer la teinte de ses icônes. */
+  bleedTop?: boolean;
+  /** Icônes claires de la barre d'état sur un fond sombre imposé. */
+  lightStatusBar?: boolean;
+  /** Fond imposé (prise de vue). */
+  backgroundColor?: string;
   testID?: string;
 }
 
@@ -40,6 +48,10 @@ export function Screen({
   bleedBottom = false,
   onRefresh,
   refreshing = false,
+  darkHeader = false,
+  bleedTop = false,
+  lightStatusBar = false,
+  backgroundColor,
   testID,
 }: ScreenProps) {
   const theme = useTheme();
@@ -51,6 +63,7 @@ export function Screen({
     alignSelf: 'center' as const,
     paddingHorizontal: padded ? gutter : 0,
   };
+  const background = backgroundColor ?? theme.colors.background;
   const bottomSpace = bleedBottom
     ? 0
     : withTabBar
@@ -60,12 +73,21 @@ export function Screen({
         : 24 + insets.bottom;
 
   return (
-    <View
+    // Bord à bord, Android ne réduit plus la fenêtre à l'ouverture du clavier : sans cette marge, la
+    // saisie d'un message et les pieds de formulaire passeraient dessous.
+    <KeyboardAvoidingView
+      behavior="padding"
       testID={testID}
-      style={{ flex: 1, backgroundColor: theme.colors.background, paddingTop: insets.top }}
+      style={{
+        flex: 1,
+        backgroundColor: background,
+        paddingTop: darkHeader || bleedTop ? 0 : insets.top,
+      }}
     >
       {/* Icônes de la barre d'état contrastées avec le thème affiché (relevé sur appareil). */}
-      <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+      <StatusBar
+        style={darkHeader || lightStatusBar || theme.scheme === 'dark' ? 'light' : 'dark'}
+      />
       <OfflineBanner />
       {scroll ? (
         <ScrollView
@@ -88,10 +110,23 @@ export function Screen({
         <View style={[column, { flex: 1, paddingBottom: bottomSpace }]}>{children}</View>
       )}
       {footer ? (
-        <View style={[column, { paddingHorizontal: gutter, paddingBottom: 16 + insets.bottom }]}>
-          {footer}
+        <View
+          style={{
+            borderTopWidth: 1,
+            borderTopColor: theme.colors.border,
+            backgroundColor: background,
+          }}
+        >
+          <View
+            style={[
+              column,
+              { paddingHorizontal: gutter, paddingTop: 14, paddingBottom: 14 + insets.bottom },
+            ]}
+          >
+            {footer}
+          </View>
         </View>
       ) : null}
-    </View>
+    </KeyboardAvoidingView>
   );
 }

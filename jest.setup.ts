@@ -36,6 +36,7 @@ jest.mock(
 );
 
 jest.mock('expo-image-picker', () => ({
+  CameraType: { front: 'front', back: 'back' },
   launchImageLibraryAsync: jest.fn(async () => ({ canceled: true, assets: null })),
   launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: null })),
   requestMediaLibraryPermissionsAsync: jest.fn(async () => ({ granted: true, status: 'granted' })),
@@ -43,7 +44,11 @@ jest.mock('expo-image-picker', () => ({
 }));
 
 jest.mock('expo-location', () => ({
-  Accuracy: { Balanced: 3 },
+  Accuracy: { Balanced: 3, High: 4 },
+  hasServicesEnabledAsync: jest.fn(async () => true),
+  enableNetworkProviderAsync: jest.fn(async () => undefined),
+  getLastKnownPositionAsync: jest.fn(async () => null),
+  watchPositionAsync: jest.fn(async () => ({ remove: jest.fn() })),
   requestForegroundPermissionsAsync: jest.fn(async () => ({
     granted: true,
     status: 'granted',
@@ -65,7 +70,14 @@ jest.mock('@maplibre/maplibre-react-native', () => {
     jest.requireActual('react').createElement(View, { testID }, children);
   return {
     __esModule: true,
-    Map: passthrough,
+    Map: ({ children, onPress }: { children?: unknown; onPress?: () => void }) =>
+      jest
+        .requireActual('react')
+        .createElement(
+          View,
+          { testID: onPress ? 'carte-reperable' : undefined, onPress },
+          children,
+        ),
     Camera: () => null,
     GeoJSONSource: passthrough,
     Layer: () => null,

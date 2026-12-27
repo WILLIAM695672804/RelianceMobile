@@ -3,11 +3,19 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 const isProduction = process.env.EXPO_PUBLIC_ENV === 'production';
 // Préproduction : identifiant et schéma propres, pour cohabiter avec la version de développement.
 const isStaging = process.env.EXPO_PUBLIC_ENV === 'staging';
+// Versions remises à des tiers (préproduction, production) : clé privée, ARM seul, permissions réduites.
+const isDistributed = isStaging || isProduction;
 const appId = isStaging ? 'cm.reliance.mobile.preprod' : 'cm.reliance.mobile';
+
+// Clés inscrites dans l'application compilée : à restreindre à son identifiant chez Google Cloud.
+const googleMapsKeys = {
+  android: process.env.GOOGLE_MAPS_ANDROID_API_KEY || undefined,
+  ios: process.env.GOOGLE_MAPS_IOS_API_KEY || undefined,
+};
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: isStaging ? 'Reliance Préprod' : 'Reliance',
+  name: 'Reliance',
   slug: 'reliance-mobile',
   version: '0.1.0',
   scheme: isStaging ? 'reliance-preprod' : 'reliance',
@@ -24,6 +32,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     ...config.android,
     package: appId,
+    // Permission sensible héritée du modèle Expo ; seule la surcouche de débogage de React Native s'en sert.
+    blockedPermissions: isDistributed ? ['android.permission.SYSTEM_ALERT_WINDOW'] : [],
+  },
+  // Présence des clés seulement : `GeoMap` se replie sur MapLibre lorsqu'elles manquent.
+  extra: {
+    ...config.extra,
+    googleMaps: { android: Boolean(googleMapsKeys.android), ios: Boolean(googleMapsKeys.ios) },
   },
   experiments: { typedRoutes: true },
   plugins: [
@@ -48,6 +63,25 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           'Reliance utilise votre position pour localiser votre demande et trouver les techniciens proches.',
       },
     ],
-    ['expo-build-properties', { android: { usesCleartextTraffic: !isProduction } }],
+    [
+      'react-native-maps',
+      {
+        androidGoogleMapsApiKey: googleMapsKeys.android,
+        iosGoogleMapsApiKey: googleMapsKeys.ios,
+      },
+    ],
+    [
+      'expo-build-properties',
+      {
+        android: {
+          usesCleartextTraffic: !isProduction,
+          // x86 et x86_64 ne servent qu'aux émulateurs et pèsent près de la moitié de l'APK.
+          buildArchs: isDistributed
+            ? ['armeabi-v7a', 'arm64-v8a']
+            : ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'],
+        },
+      },
+    ],
+    ...(isDistributed ? ['./plugins/withReleaseSigning'] : []),
   ],
 });

@@ -30,7 +30,10 @@ export function toDiagnosticReport(
   return {
     reference: `#${requestId.slice(0, 8).toUpperCase()}`,
     phaseLabel: t(`interventions:report.statuses.${intervention.status}`),
-    technician: { name: intervention.technician?.name ?? '' },
+    technician: {
+      name: intervention.technician?.name ?? '',
+      photo: intervention.technician?.avatar_url,
+    },
     performedAt: when ? formatDate(when) : '',
     findings: intervention.work_performed ?? t('interventions:report.noReport'),
     photos: [],

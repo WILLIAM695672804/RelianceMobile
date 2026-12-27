@@ -1,9 +1,24 @@
 import type { TranslationResources } from '@/core/i18n';
 
 const fr = {
+  social: {
+    or: 'ou continuer avec',
+    continueWith: 'Continuer avec {{provider}}',
+    terms: 'En continuant, vous acceptez les conditions d’utilisation.',
+    frozen: 'Connexion par Google et Apple bientôt disponible.',
+    opening: 'Ouverture de votre session',
+    back: 'Retour à la connexion',
+    errors: {
+      cancelled: 'Connexion annulée.',
+      failed: 'La connexion n’a pas abouti. Réessayez.',
+      noAccount:
+        'Aucun compte n’est associé à cette adresse. Créez-le d’abord sur le site Reliance.',
+      expired: 'Cette tentative de connexion a expiré. Recommencez.',
+    },
+  },
   access: {
     onboarding: {
-      eyebrow: 'Reliance · 0{{number}}',
+      eyebrow: 'Étape {{number}} sur 3',
       skip: 'Passer',
       next: 'Suivant',
       start: 'Commencer',
@@ -30,14 +45,13 @@ const fr = {
       },
     },
     roles: {
-      badge: 'Reliance · Yaoundé',
       title: 'Bienvenue.',
       subtitle: 'Vous êtes ici pour…',
       client: { title: 'Je suis client', body: 'Trouver un technicien qualifié' },
       technicien: { title: 'Je suis technicien', body: 'Trouver des missions près de moi' },
       agence: { title: 'Je suis une agence', body: 'Gérer une équipe de professionnels' },
       member: 'Déjà membre ?',
-      signIn: 'Connexion',
+      signIn: 'Se connecter',
     },
     forgot: {
       title: 'Mot de passe oublié',
@@ -50,16 +64,15 @@ const fr = {
       back: 'Retour à la connexion',
     },
     signIn: {
-      title: 'Connexion',
-      subtitle: 'Heureux de vous revoir.',
+      title: 'Connectez-vous\npour continuer',
       email: 'Adresse électronique',
       emailPlaceholder: 'vous@exemple.cm',
       password: 'Mot de passe',
+      passwordPlaceholder: 'Votre mot de passe',
+      remember: 'Rester connecté',
       forgotPassword: 'Mot de passe oublié ?',
       submit: 'Se connecter',
-      notMember: 'Pas encore membre ?',
       register: 'Créer un compte',
-      registerUnavailable: "L'inscription se fait sur le site web, non configuré sur cet appareil.",
       twoFactorTitle: 'Vérification en deux étapes',
       twoFactorHint: 'Saisissez le code à six chiffres de votre application d’authentification.',
       twoFactorCode: 'Code de vérification',
@@ -103,14 +116,30 @@ const fr = {
     twoFactorInvalid: 'Code de vérification invalide.',
   },
   register: {
-    title: 'Créer un compte',
+    title: 'Créez votre compte',
+    signIn: 'Se connecter',
+    accountOf: {
+      client: 'Compte client',
+      technicien: 'Compte technicien',
+      agence: 'Compte agence',
+    },
+    hints: {
+      name: 'Votre nom et prénom',
+      email: 'vous@exemple.cm',
+      phone: '+237 6 00 00 00 00',
+      password: '8 caractères minimum',
+      passwordConfirmation: 'Le même mot de passe',
+      agencyName: 'Nom commercial',
+    },
+    acceptTerms: "J'accepte les conditions d'utilisation",
+    mustAccept: 'Acceptez les conditions pour créer votre compte.',
     role: 'Type de compte',
     roles: { client: 'Client', technicien: 'Technicien', agence: 'Agence' },
     name: 'Nom complet',
     email: 'Adresse électronique',
     phone: 'Téléphone (facultatif)',
     password: 'Mot de passe',
-    passwordConfirmation: 'Confirmation du mot de passe',
+    passwordConfirmation: 'Confirmer le mot de passe',
     agencyName: 'Nom de l’agence',
     address: 'Adresse (facultative)',
     description: 'Description (facultative)',
@@ -137,9 +166,23 @@ const fr = {
 };
 
 const en: typeof fr = {
+  social: {
+    or: 'or continue with',
+    continueWith: 'Continue with {{provider}}',
+    terms: 'By continuing, you accept the terms of use.',
+    frozen: 'Google and Apple sign-in coming soon.',
+    opening: 'Opening your session',
+    back: 'Back to sign in',
+    errors: {
+      cancelled: 'Sign-in cancelled.',
+      failed: 'Sign-in did not complete. Please try again.',
+      noAccount: 'No account is linked to this address. Create it first on the Reliance website.',
+      expired: 'This sign-in attempt has expired. Please start again.',
+    },
+  },
   access: {
     onboarding: {
-      eyebrow: 'Reliance · 0{{number}}',
+      eyebrow: 'Step {{number}} of 3',
       skip: 'Skip',
       next: 'Next',
       start: 'Get started',
@@ -166,7 +209,6 @@ const en: typeof fr = {
       },
     },
     roles: {
-      badge: 'Reliance · Yaoundé',
       title: 'Welcome.',
       subtitle: 'You are here to…',
       client: { title: 'I am a client', body: 'Find a qualified technician' },
@@ -185,17 +227,15 @@ const en: typeof fr = {
       back: 'Back to sign in',
     },
     signIn: {
-      title: 'Sign in',
-      subtitle: 'Good to see you again.',
+      title: 'Sign in\nto continue',
       email: 'Email address',
       emailPlaceholder: 'you@example.cm',
+      passwordPlaceholder: 'Your password',
+      remember: 'Stay signed in',
       password: 'Password',
       forgotPassword: 'Forgot password?',
       submit: 'Sign in',
-      notMember: 'Not a member yet?',
       register: 'Create an account',
-      registerUnavailable:
-        'Sign-up happens on the website, which is not configured on this device.',
       twoFactorTitle: 'Two-step verification',
       twoFactorHint: 'Enter the six-digit code from your authenticator app.',
       twoFactorCode: 'Verification code',
@@ -239,7 +279,23 @@ const en: typeof fr = {
     twoFactorInvalid: 'Invalid verification code.',
   },
   register: {
-    title: 'Create an account',
+    title: 'Create your account',
+    signIn: 'Sign in',
+    accountOf: {
+      client: 'Client account',
+      technicien: 'Technician account',
+      agence: 'Agency account',
+    },
+    hints: {
+      name: 'Your full name',
+      email: 'you@example.cm',
+      phone: '+237 6 00 00 00 00',
+      password: 'At least 8 characters',
+      passwordConfirmation: 'The same password',
+      agencyName: 'Trading name',
+    },
+    acceptTerms: 'I accept the terms of use',
+    mustAccept: 'Accept the terms to create your account.',
     role: 'Account type',
     roles: { client: 'Customer', technicien: 'Technician', agence: 'Agency' },
     name: 'Full name',

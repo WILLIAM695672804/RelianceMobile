@@ -7,7 +7,7 @@ import type { CsrfManager } from './csrf';
 
 const MUTATING_METHODS = new Set(['post', 'put', 'patch', 'delete']);
 /** Routes dont la 401 est une réponse attendue et non une expiration de session. */
-const SESSION_PROBES = ['/auth/me', '/auth/login'];
+const SESSION_PROBES = ['/auth/me', '/auth/login', '/auth/social'];
 const REQUEST_TIMEOUT_MS = 15_000;
 
 type RetriableConfig = InternalAxiosRequestConfig & { _csrfRetried?: boolean };

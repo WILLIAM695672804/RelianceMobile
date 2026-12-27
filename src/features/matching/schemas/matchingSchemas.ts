@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { decimalSchema } from '@/core/api';
+import { quoteSummarySchema, settlementSchema, travelSchema } from '@/features/requests';
 
 const asList = <T>(items: T[] | null | undefined): T[] => items ?? [];
 
@@ -14,6 +15,8 @@ export const matchedTechnicianSchema = z.object({
   verified: z.boolean().nullish(),
   distance_km: decimalSchema.nullish(),
   match_score: z.number(),
+  /** Transport, bloqué dès que le technicien accepte. */
+  travel_fee: decimalSchema.nullish(),
   skills: z
     .array(
       z.object({
@@ -47,6 +50,7 @@ export const technicianProfileSchema = z.object({
         name: z.string(),
         category: z.string().nullish(),
         hourly_rate: decimalSchema.nullish(),
+        travel_fee: decimalSchema.nullish(),
       }),
     )
     .nullish()
@@ -65,7 +69,7 @@ export const technicianProfileSchema = z.object({
         id: z.union([z.string(), z.number()]),
         rating: decimalSchema,
         comment: z.string().nullish(),
-        reviewer: z.object({ name: z.string() }).nullish(),
+        reviewer: z.object({ name: z.string(), avatar_url: z.string().nullish() }).nullish(),
       }),
     )
     .nullish()
@@ -90,20 +94,24 @@ export const proposalSentResponseSchema = z.object({
 });
 export type SentProposal = z.infer<typeof proposalSentResponseSchema>['data'];
 
-/** Proposition reçue par le technicien (`GET /proposals/my`) ; le client brut est écarté. */
+/** Proposition reçue par le technicien (`GET /proposals/my`) ; du client, seul le nom est retenu. */
 export const receivedProposalSchema = z.object({
   id: z.string(),
   request_id: z.string(),
   status: proposalStatusSchema,
   price: decimalSchema,
+  travel_fee: decimalSchema.nullish(),
   message: z.string().nullish(),
   expires_at: z.string().nullish(),
+  created_at: z.string().nullish(),
   request: z
     .object({
       id: z.string(),
       title: z.string(),
       description: z.string().nullish(),
       category: z.object({ name: z.string() }).nullish(),
+      client: z.object({ name: z.string(), avatar_url: z.string().nullish() }).nullish(),
+      photos: z.array(z.string()).nullish(),
       address: z
         .object({
           address: z.string().nullish(),
@@ -127,6 +135,9 @@ export const receivedProposalsResponseSchema = z.object({
 export const activeMissionSchema = z.object({
   proposal_id: z.string(),
   price: decimalSchema,
+  settlement: settlementSchema,
+  travel: travelSchema,
+  quote: quoteSummarySchema,
   job: z
     .object({
       id: z.string(),
@@ -144,8 +155,15 @@ export const activeMissionSchema = z.object({
     description: z.string().nullish(),
     category: z.string().nullish(),
   }),
-  client: z.object({ id: z.string(), name: z.string() }).nullish(),
-  address: z.object({ address: z.string().nullish(), city: z.string().nullish() }).nullish(),
+  client: z.object({ id: z.string(), name: z.string(), avatar: z.string().nullish() }).nullish(),
+  address: z
+    .object({
+      address: z.string().nullish(),
+      city: z.string().nullish(),
+      latitude: decimalSchema.nullish(),
+      longitude: decimalSchema.nullish(),
+    })
+    .nullish(),
 });
 export type ActiveMission = z.infer<typeof activeMissionSchema>;
 

@@ -1,7 +1,15 @@
 import type { PillTone as BadgeTone } from '@/shared/ui';
 
 /** Statuts d'un devis (`quotes.status`). */
-export const QUOTE_STATUSES = ['draft', 'sent', 'accepted', 'rejected', 'expired'] as const;
+export const QUOTE_STATUSES = [
+  'draft',
+  'sent',
+  'countered',
+  'accepted',
+  'rejected',
+  'expired',
+  'superseded',
+] as const;
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
 
 /** Statuts d'une facture (`invoices.status`). */
@@ -11,9 +19,11 @@ export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 const QUOTE_TONES: Record<QuoteStatus, BadgeTone> = {
   draft: 'neutral',
   sent: 'warning',
+  countered: 'warning',
   accepted: 'success',
   rejected: 'danger',
   expired: 'neutral',
+  superseded: 'neutral',
 };
 
 const INVOICE_TONES: Record<InvoiceStatus, BadgeTone> = {
@@ -35,10 +45,7 @@ export function isQuoteSendable(status: string): boolean {
   return status === 'draft';
 }
 
-/**
- * Le mobile ne laisse décider que les devis envoyés, bien que le serveur
- * accepte aussi les brouillons (`Quote::isAcceptable`).
- */
+/** Seul un devis envoyé s'accepte, se refuse ou se négocie. */
 export function isQuoteDecidable(status: string): boolean {
   return status === 'sent';
 }

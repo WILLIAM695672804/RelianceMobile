@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Easing, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { AppErrorKind } from '@/core/errors';
 import { useTheme } from '@/core/theme';
@@ -9,6 +8,7 @@ import { formatAmount, formatDistance, formatRating } from '@/shared/format';
 import {
   Avatar,
   BackButton,
+  BrandLoader,
   Button,
   Card,
   EmptyState,
@@ -16,7 +16,6 @@ import {
   Icon,
   Screen,
   Text,
-  useReducedMotion,
 } from '@/shared/ui';
 
 export interface MatchingViewProps {
@@ -40,7 +39,7 @@ export function MatchingView(props: MatchingViewProps) {
   return (
     <Screen testID="rapprochement" scroll={props.status === 'ready'}>
       <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
-        <BackButton onPress={props.onClose} label={t('matching:live.close')} />
+        <BackButton close onPress={props.onClose} label={t('matching:live.close')} />
       </View>
       {props.status === 'searching' ? (
         <Searching />
@@ -83,7 +82,7 @@ export function MatchingView(props: MatchingViewProps) {
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <View>
-                    <Avatar name={tech.name} color={tech.color} size={48} />
+                    <Avatar name={tech.name} uri={tech.photo} color={tech.color} size={48} />
                     {top ? (
                       <View
                         style={{
@@ -116,9 +115,7 @@ export function MatchingView(props: MatchingViewProps) {
                       <Text variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>
                         {tech.name}
                       </Text>
-                      {tech.verified ? (
-                        <Icon name="check" size={12} strokeWidth={3} tone="primary" />
-                      ) : null}
+                      {tech.verified ? <Icon name="check" size={12} tone="primary" /> : null}
                     </View>
                     <Text variant="caption" tone="muted" style={{ fontSize: 11, marginTop: 3 }}>
                       {techFacts(tech, format)}
@@ -138,6 +135,11 @@ export function MatchingView(props: MatchingViewProps) {
                     </View>
                   ) : null}
                 </View>
+                {tech.travelFee ? (
+                  <Text variant="caption" tone="muted" style={{ marginTop: 10 }}>
+                    {t('matching:travel.client', { amount: formatAmount(tech.travelFee) })}
+                  </Text>
+                ) : null}
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
                   <View style={{ flex: 1 }}>
                     <Button
@@ -169,85 +171,28 @@ export function MatchingView(props: MatchingViewProps) {
   );
 }
 
-/** Ondes pulsées autour du médaillon central pendant la recherche. */
+/** Recherche en cours : la clé du logo serre son écrou. */
 function Searching() {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const reduceMotion = useReducedMotion();
-  const [waves] = useState(() => [0, 1, 2].map(() => new Animated.Value(0)));
-
-  useEffect(() => {
-    if (reduceMotion) return undefined;
-    const loops = waves.map((wave, index) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.delay(index * 600),
-          Animated.timing(wave, {
-            toValue: 1,
-            duration: 2000,
-            easing: Easing.out(Easing.quad),
-            useNativeDriver: true,
-          }),
-          Animated.timing(wave, { toValue: 0, duration: 0, useNativeDriver: true }),
-        ]),
-      ),
-    );
-    loops.forEach((loop) => loop.start());
-    return () => loops.forEach((loop) => loop.stop());
-  }, [reduceMotion, waves]);
-
   return (
     <View
       accessibilityLiveRegion="polite"
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }}
     >
-      <View
-        style={{
-          width: 240,
-          height: 240,
-          marginBottom: 32,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
+      <BrandLoader size={176} label={t('matching:live.searching')} />
+      <Text
+        variant="title"
+        align="center"
+        accessibilityRole="header"
+        style={{ fontSize: 24, lineHeight: 30, marginTop: 20 }}
       >
-        {waves.map((wave, index) => (
-          <Animated.View
-            key={index}
-            style={{
-              position: 'absolute',
-              width: 240,
-              height: 240,
-              borderRadius: 120,
-              borderWidth: 2,
-              borderColor: theme.colors.primary,
-              opacity: wave.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] }),
-              transform: [
-                { scale: wave.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) },
-              ],
-            }}
-          />
-        ))}
-        <View
-          style={{
-            width: 80,
-            height: 80,
-            borderRadius: 40,
-            backgroundColor: theme.colors.primary,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon name="sparkle" size={36} strokeWidth={2} tone="onPrimary" />
-        </View>
-      </View>
-      <Text variant="title" align="center" accessibilityRole="header">
         {t('matching:live.searching')}
       </Text>
       <Text
         variant="body"
         tone="muted"
         align="center"
-        style={{ marginTop: 10, maxWidth: 280, fontSize: 14 }}
+        style={{ marginTop: 10, maxWidth: 280, fontSize: 14, lineHeight: 20 }}
       >
         {t('matching:live.searchingHint')}
       </Text>

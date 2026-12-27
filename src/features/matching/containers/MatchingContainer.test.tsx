@@ -23,6 +23,7 @@ describe('matchedToSummary', () => {
       name: TECH.name,
       skill: 'Dépannage électrique',
       price: 9000,
+      travelFee: null,
       verified: Boolean(TECH.verified),
     });
   });
@@ -40,7 +41,12 @@ async function setup(results: unknown = matchResults) {
   mock.onGet('/requests/r1').reply(200, {
     data: { ...requestDetail.data, id: 'r1', category: REQUESTED },
   });
-  const props = { onSent: jest.fn(), onViewProfile: jest.fn(), onClose: jest.fn() };
+  const props = {
+    onSent: jest.fn(),
+    onViewProfile: jest.fn(),
+    onClose: jest.fn(),
+    onTopUp: jest.fn(),
+  };
   await renderWithProviders(<MatchingContainer requestId="r1" {...props} />, {
     api,
     translations: [matchingTranslations],
@@ -83,6 +89,21 @@ describe('MatchingContainer', () => {
     expect(
       await screen.findByText('Cette demande n’accepte plus de proposition.'),
     ).toBeOnTheScreen();
+    expect(props.onSent).not.toHaveBeenCalled();
+  });
+
+  it('annonce le transport et propose la recharge si le solde ne le couvre pas', async () => {
+    const { mock, props, user } = await setup({
+      data: { technicians: [{ ...TECH, travel_fee: '2000.00' }] },
+    });
+    expect(await screen.findByText(/Transport : 2.000 FCFA/)).toBeOnTheScreen();
+    mock.onPost('/requests/r1/select-technician').reply(402, { message: 'Il manque 500 FCFA.' });
+
+    await user.press(screen.getByRole('button', { name: `Choisir ${TECH.name}` }));
+
+    expect(await screen.findByText('Il manque 500 FCFA.')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Recharger' }));
+    expect(props.onTopUp).toHaveBeenCalled();
     expect(props.onSent).not.toHaveBeenCalled();
   });
 });

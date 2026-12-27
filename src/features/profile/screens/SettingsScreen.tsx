@@ -59,13 +59,7 @@ export function SettingsScreen({ onLanguageChange, onBack }: SettingsScreenProps
                   divider={index > 0}
                   title={t(`profile:settings.languages.${language}`)}
                   detail={current ? t('profile:settings.currentLanguage') : undefined}
-                  trailing={
-                    current ? (
-                      <Icon name="check" size={16} strokeWidth={2.5} tone="primary" />
-                    ) : (
-                      <View />
-                    )
-                  }
+                  trailing={current ? <Icon name="check" size={16} tone="primary" /> : <View />}
                   onPress={() => changeLanguage(language)}
                 />
               );

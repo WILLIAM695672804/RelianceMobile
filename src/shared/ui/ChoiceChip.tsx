@@ -54,7 +54,7 @@ export function ChoiceChip({
         >
           {label}
         </Text>
-        <Icon name="close" size={11} strokeWidth={2.5} tone="primary" />
+        <Icon name="close" size={11} tone="primary" />
       </Pressable>
     );
   }

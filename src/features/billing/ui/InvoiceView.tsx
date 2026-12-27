@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { useTheme } from '@/core/theme';
 import { formatAmount } from '@/shared/format';
 import { totalsOf, type LineItem } from '@/shared/model';
-import { Button, DetailHeader, Icon, Screen, Text } from '@/shared/ui';
+import { Button, DetailHeader, Icon, Screen, Text, Logo } from '@/shared/ui';
 
 export interface InvoiceDocument {
   number: string;
@@ -79,6 +79,7 @@ export function InvoiceView({
                 <Button
                   label={t('billing:invoiceView.download')}
                   icon="upload"
+                  variant="dark"
                   size="lg"
                   full
                   loading={downloading}
@@ -120,7 +121,8 @@ export function InvoiceView({
             padding: 24,
             borderRadius: 12,
             backgroundColor: dark ? '#16161b' : '#ffffff',
-            boxShadow: '0px 8px 30px rgba(0, 0, 0, 0.1)',
+            borderWidth: 1,
+            borderColor: theme.colors.border,
           }}
         >
           <View
@@ -135,12 +137,7 @@ export function InvoiceView({
             }}
           >
             <View>
-              <Text
-                variant="headline"
-                style={{ fontSize: 26, lineHeight: 28, letterSpacing: -0.8 }}
-              >
-                RELIANCE
-              </Text>
+              <Logo />
               <Text variant="caption" tone="muted" style={{ fontSize: 10, marginTop: 4 }}>
                 {t('billing:invoiceView.tagline')}
               </Text>
@@ -157,7 +154,7 @@ export function InvoiceView({
               >
                 <Text
                   variant="eyebrow"
-                  style={{ color: '#ffffff', fontSize: 10, letterSpacing: 1 }}
+                  style={{ color: theme.colors.background, fontSize: 10, letterSpacing: 1 }}
                 >
                   {t(`billing:invoiceView.status.${invoice.status}`)}
                 </Text>
@@ -213,30 +210,31 @@ export function InvoiceView({
             <View
               style={{
                 flexDirection: 'row',
-                paddingHorizontal: 10,
+                paddingHorizontal: 8,
                 paddingVertical: 8,
                 backgroundColor: theme.colors.surfaceMuted,
               }}
             >
               <HeadCell flex={2}>{t('billing:invoiceView.designation')}</HeadCell>
-              <HeadCell width={30}>{t('billing:invoiceView.quantity')}</HeadCell>
-              <HeadCell width={64}>{t('billing:invoiceView.unit')}</HeadCell>
-              <HeadCell width={64}>{t('billing:invoiceView.lineTotal')}</HeadCell>
+              <HeadCell width={28}>{t('billing:invoiceView.quantity')}</HeadCell>
+              <HeadCell width={52}>{t('billing:invoiceView.unit')}</HeadCell>
+              <HeadCell width={52}>{t('billing:invoiceView.lineTotal')}</HeadCell>
             </View>
             {invoice.lines.map((line) => (
               <View
                 key={line.label}
                 style={{
                   flexDirection: 'row',
-                  padding: 10,
+                  paddingHorizontal: 8,
+                  paddingVertical: 10,
                   borderTopWidth: 1,
                   borderTopColor: theme.colors.divider,
                 }}
               >
                 <Cell flex={2}>{line.label}</Cell>
-                <Cell width={30}>{String(line.quantity)}</Cell>
-                <Cell width={64}>{formatAmount(line.unitPrice).replace(/\s?FCFA$/, '')}</Cell>
-                <Cell width={64} strong>
+                <Cell width={28}>{String(line.quantity)}</Cell>
+                <Cell width={52}>{formatAmount(line.unitPrice).replace(/\s?FCFA$/, '')}</Cell>
+                <Cell width={52} strong>
                   {formatAmount(line.quantity * line.unitPrice).replace(/\s?FCFA$/, '')}
                 </Cell>
               </View>
@@ -311,7 +309,7 @@ function HeadCell({ children, flex, width }: { children: string; flex?: number; 
     <Text
       variant="eyebrow"
       tone="muted"
-      style={{ flex, width, fontSize: 9, letterSpacing: 1, textAlign: width ? 'right' : 'left' }}
+      style={{ flex, width, fontSize: 9, letterSpacing: 0, textAlign: width ? 'right' : 'left' }}
     >
       {children}
     </Text>

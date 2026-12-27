@@ -96,7 +96,7 @@ export function MyReviewsScreen({ onBack }: MyReviewsScreenProps = {}) {
                     return (
                       <Card key={review.id} padding={16}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                          <Avatar name={author} size={36} />
+                          <Avatar name={author} uri={review.reviewer?.avatar_url} size={36} />
                           <View style={{ flex: 1 }}>
                             <Text variant="labelStrong">
                               {t('reviews:mine.author', { name: author })}
