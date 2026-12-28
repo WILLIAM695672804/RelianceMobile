@@ -353,6 +353,8 @@ export interface MoneyFlowViewProps {
   feeOf: (amount: number) => number;
   submitting?: boolean;
   formError?: string | null;
+  /** Fournie, l'erreur mène à sa résolution. */
+  onFormError?: () => void;
   /** Numéro proposé pour le mobile money (celui du profil). */
   initialPhone?: string;
   onBack: () => void;
@@ -376,7 +378,7 @@ export function MoneyFlowView(props: MoneyFlowViewProps) {
   const fee = amount > 0 ? props.feeOf(amount) : 0;
   const over = withdraw && amount > props.balance;
   const mobile = isMobile(method);
-  const valid = amount > 0 && !over && method != null && (!mobile || phone.trim().length > 0);
+  const valid = amount > fee && !over && method != null && (!mobile || phone.trim().length > 0);
   const key = withdraw ? 'withdraw' : 'topUp';
 
   return (
@@ -385,7 +387,7 @@ export function MoneyFlowView(props: MoneyFlowViewProps) {
       footer={
         <Button
           label={t(`wallet:flow.${key}.submit`, {
-            amount: formatAmount(withdraw ? amount : amount + fee),
+            amount: formatAmount(amount),
           })}
           size="lg"
           full
@@ -398,7 +400,9 @@ export function MoneyFlowView(props: MoneyFlowViewProps) {
     >
       <TopBar title={t(`wallet:flow.${key}.title`)} align="center" onBack={props.onBack} />
       <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 16 }}>
-        {props.formError ? <Banner tone="danger" message={props.formError} /> : null}
+        {props.formError ? (
+          <Banner tone="danger" message={props.formError} onPress={props.onFormError} />
+        ) : null}
         {withdraw ? (
           <View
             style={{
@@ -561,7 +565,7 @@ export function MoneyFlowView(props: MoneyFlowViewProps) {
               tone={withdraw ? 'success' : 'primary'}
               style={{ fontFamily: theme.fontFamily.display }}
             >
-              {formatAmount(withdraw ? Math.max(amount - fee, 0) : amount + fee)}
+              {formatAmount(Math.max(amount - fee, 0))}
             </Text>
           </View>
         </Card>

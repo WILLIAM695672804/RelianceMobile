@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -20,6 +21,7 @@ import {
 import { formatAmount, formatDate } from '@/shared/format';
 
 import { useConfirmPayment, usePayment } from '../hooks/usePayments';
+import { walletKeys } from '../hooks/walletKeys';
 import { isPaymentPending, type PaymentStatus } from '../schemas/paymentSchemas';
 
 const TONE_BY_STATUS: Record<PaymentStatus, PillTone> = {
@@ -37,10 +39,8 @@ export interface PaymentConfirmationScreenProps {
 }
 
 /**
- * Confirmation d'un paiement en attente. La maquette `WalletOTPScreen` demande un code à six
- * chiffres ; l'API n'en vérifie aucun, la validation se faisant auprès de l'opérateur sur le
- * téléphone. Aucun champ ne feint donc une vérification : l'écran rappelle la référence et
- * attend la confirmation.
+ * Attente d'un paiement : le client valide la demande reçue de son opérateur, sans quitter
+ * l'application. L'état est relu en continu ; seul le serveur déclare un paiement réglé.
  */
 export function PaymentConfirmationScreen({
   paymentId,
@@ -51,20 +51,29 @@ export function PaymentConfirmationScreen({
   const theme = useTheme();
   const payment = usePayment(paymentId);
   const confirm = useConfirmPayment(paymentId);
-  const [error, setError] = useState<string | null>(null);
-  const [settled, setSettled] = useState(false);
+  const queryClient = useQueryClient();
+  const [notice, setNotice] = useState<{ tone: 'danger' | 'warning'; text: string } | null>(null);
+  const status = confirm.data ? 'settled' : payment.data?.status;
+  const withdrawal = payment.data ? !payment.data.payer_id : false;
+  const pending = status ? isPaymentPending(status) : false;
+
+  // Réglé pendant l'attente : le solde affiché ailleurs est périmé.
+  useEffect(() => {
+    if (status === 'settled') void queryClient.invalidateQueries({ queryKey: walletKeys.wallet() });
+  }, [status, queryClient]);
 
   const validate = async () => {
-    setError(null);
+    setNotice(null);
     try {
-      await confirm.mutateAsync();
-      setSettled(true);
+      const settled = await confirm.mutateAsync();
+      if (!settled) setNotice({ tone: 'warning', text: t('wallet:payment.stillPending') });
     } catch (cause) {
-      setError(describeError(normalizeError(cause), t));
+      const error = normalizeError(cause);
+      // Un échec est déjà annoncé par l'état du paiement ; un paiement traité entre-temps, aussi.
+      if (error.status !== 422 && error.status !== 409)
+        setNotice({ tone: 'danger', text: describeError(error, t) });
     }
   };
-
-  const pending = payment.data ? isPaymentPending(payment.data.status) : false;
 
   return (
     <Screen
@@ -73,9 +82,14 @@ export function PaymentConfirmationScreen({
       refreshing={payment.isRefetching}
       footer={
         <View style={{ gap: 10 }}>
-          {error ? <Banner tone="danger" message={error} /> : null}
-          {settled ? <Banner tone="success" message={t('wallet:payment.settled')} /> : null}
-          {pending && !settled ? (
+          {notice && pending ? <Banner tone={notice.tone} message={notice.text} /> : null}
+          {status === 'settled' && !withdrawal ? (
+            <Banner tone="success" message={t('wallet:payment.settled')} />
+          ) : null}
+          {status === 'failed' ? (
+            <Banner tone="danger" message={t('wallet:payment.failed')} />
+          ) : null}
+          {pending && !withdrawal ? (
             <Button
               label={t('wallet:payment.confirm')}
               icon="check"
@@ -94,14 +108,14 @@ export function PaymentConfirmationScreen({
       <QueryGate queries={[payment]}>
         {() => {
           const data = payment.data!;
-          const status = settled ? 'settled' : data.status;
+          const shown = status ?? data.status;
           return (
             <View style={{ paddingHorizontal: 20, gap: 14 }}>
               <Card padding={20}>
                 <View style={{ alignItems: 'center', gap: 10 }}>
                   <Pill
-                    label={t(`wallet:payment.statuses.${status}`)}
-                    tone={TONE_BY_STATUS[status]}
+                    label={t(`wallet:payment.statuses.${shown}`)}
+                    tone={TONE_BY_STATUS[shown]}
                   />
                   <Text
                     variant="display"
@@ -137,7 +151,13 @@ export function PaymentConfirmationScreen({
                 ) : null}
               </Card>
               <Text variant="label" tone="muted">
-                {t(pending && !settled ? 'wallet:payment.hint' : 'wallet:payment.doneHint')}
+                {t(
+                  withdrawal && pending
+                    ? 'wallet:payment.withdrawalHint'
+                    : pending
+                      ? 'wallet:payment.hint'
+                      : 'wallet:payment.doneHint',
+                )}
               </Text>
             </View>
           );

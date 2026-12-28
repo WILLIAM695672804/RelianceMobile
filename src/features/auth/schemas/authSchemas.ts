@@ -5,10 +5,18 @@ import { apiUserSchema } from '@/core/session';
 // --- Réponses -------------------------------------------------------------
 
 /** `POST /auth/login` (200). */
-export const loginResponseSchema = z.object({ message: z.string(), user: apiUserSchema });
+export const loginResponseSchema = z.object({
+  message: z.string(),
+  user: apiUserSchema,
+  /** Jeton d'appareil reconnu, remis après un code 2FA valide. */
+  device_token: z.string().optional(),
+});
 
 /** Réponses réduites à un message (déconnexion, mot de passe, 2FA, vérification). */
-export const messageResponseSchema = z.object({ message: z.string() });
+export const messageResponseSchema = z.object({
+  message: z.string(),
+  device_token: z.string().optional(),
+});
 
 /** `POST /auth/2fa/generate`. */
 export const twoFactorSetupSchema = z.object({ secret: z.string(), qr_code_svg: z.string() });

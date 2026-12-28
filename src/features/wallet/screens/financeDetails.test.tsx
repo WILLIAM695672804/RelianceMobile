@@ -48,6 +48,49 @@ describe('PaymentConfirmationScreen', () => {
     ).toBeOnTheScreen();
   });
 
+  it('n’annonce jamais un paiement réglé tant que l’opérateur n’a pas confirmé', async () => {
+    const { api, mock } = setupApi();
+    mock.onGet(`/payments/${PAYMENT_ID}`).reply(200, payment);
+    mock.onPost(`/payments/${PAYMENT_ID}/confirm`).reply(202, { status: 'PENDING' });
+    await renderWithProviders(
+      <PaymentConfirmationScreen paymentId={PAYMENT_ID} onDone={jest.fn()} />,
+      { api, translations: [walletTranslations] },
+    );
+    const user = userEvent.setup();
+
+    await user.press(await screen.findByRole('button', { name: 'J’ai validé sur mon téléphone' }));
+
+    expect(await screen.findByText(/pas encore confirmé/)).toBeOnTheScreen();
+    expect(screen.queryByText('Paiement confirmé : le portefeuille est crédité.')).toBeNull();
+  });
+
+  it('explique un paiement échoué', async () => {
+    const { api, mock } = setupApi();
+    mock
+      .onGet(`/payments/${PAYMENT_ID}`)
+      .reply(200, { data: { ...payment.data, status: 'failed' } });
+    await renderWithProviders(
+      <PaymentConfirmationScreen paymentId={PAYMENT_ID} onDone={jest.fn()} />,
+      { api, translations: [walletTranslations] },
+    );
+
+    expect(await screen.findByText(/n’a pas abouti/)).toBeOnTheScreen();
+  });
+
+  it('ne demande pas de valider un retrait', async () => {
+    const { api, mock } = setupApi();
+    mock
+      .onGet(`/payments/${PAYMENT_ID}`)
+      .reply(200, { data: { ...payment.data, payer_id: null, payee_id: 'moi' } });
+    await renderWithProviders(
+      <PaymentConfirmationScreen paymentId={PAYMENT_ID} onDone={jest.fn()} />,
+      { api, translations: [walletTranslations] },
+    );
+
+    expect(await screen.findByText(/transmise à Reliance/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'J’ai validé sur mon téléphone' })).toBeNull();
+  });
+
   it('n’offre pas de confirmer un paiement déjà réglé', async () => {
     const { api, mock } = setupApi();
     mock.onGet(`/payments/${PAYMENT_ID}`).reply(200, settled);

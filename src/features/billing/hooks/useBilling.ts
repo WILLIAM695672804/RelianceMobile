@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '@/core/api';
 import { channels, useChannelEvent } from '@/core/realtime';
+import { usePaymentGuard } from '@/core/security';
 import { useSession } from '@/core/session';
 import { requestsKeys } from '@/features/requests';
 
@@ -79,10 +80,14 @@ export function useSendQuote() {
 
 /** L'acceptation crée la facture et repasse la demande à « attribuée ». */
 export function useAcceptQuote() {
+  const confirmPayment = usePaymentGuard();
   const api = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (quoteId: string) => acceptQuote(api, quoteId),
+    mutationFn: async (quoteId: string) => {
+      await confirmPayment();
+      return acceptQuote(api, quoteId);
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: billingKeys.all });
       await queryClient.invalidateQueries({ queryKey: requestsKeys.all });
@@ -126,10 +131,14 @@ export function useAnswerCounter() {
 }
 
 export function usePayInvoice() {
+  const confirmPayment = usePaymentGuard();
   const api = useApiClient();
   const invalidate = useBillingInvalidation();
   return useMutation({
-    mutationFn: (invoiceId: string) => payInvoice(api, invoiceId),
+    mutationFn: async (invoiceId: string) => {
+      await confirmPayment();
+      return payInvoice(api, invoiceId);
+    },
     onSuccess: invalidate,
   });
 }

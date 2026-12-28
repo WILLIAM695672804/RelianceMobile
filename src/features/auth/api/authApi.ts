@@ -15,6 +15,8 @@ export interface LoginPayload {
   password: string;
   /** Code TOTP, requis lorsque la 2FA est active. */
   code?: string;
+  /** Appareil déjà vérifié : dispense du code. */
+  device_token?: string;
   /** « Rester connecté » ; vrai par défaut. */
   remember?: boolean;
 }
@@ -39,15 +41,33 @@ const postMessage = async (client: AxiosInstance, url: string, body?: object): P
  * `POST /auth/login` : ouvre la session (cookie) et renvoie l'utilisateur. `remember` (vrai
  * par défaut) fait poser le cookie « se souvenir de moi » : une seule connexion suffit.
  */
-export async function login(client: AxiosInstance, payload: LoginPayload): Promise<SessionUser> {
-  const { data } = await client.post('/auth/login', { remember: true, ...payload });
-  return toSessionUser(parseResponse(loginResponseSchema, data).user);
+export async function login(
+  client: AxiosInstance,
+  payload: LoginPayload,
+  onDeviceToken?: (token: string) => void,
+): Promise<SessionUser> {
+  const { data } = await client.post('/auth/login', {
+    remember: true,
+    wants_device_token: true,
+    ...payload,
+  });
+  const { user, device_token: token } = parseResponse(loginResponseSchema, data);
+  if (token) onDeviceToken?.(token);
+  return toSessionUser(user);
 }
 
 /** `GET /auth/me` : utilisateur complet (écran compte, état 2FA). */
 export async function fetchAccount(client: AxiosInstance): Promise<ApiUser> {
   const { data } = await client.get('/auth/me');
   return parseResponse(accountResponseSchema, data).user;
+}
+
+const setupSchema = z.object({ requires_2fa_setup: z.boolean().optional() });
+
+/** `GET /auth/me` : la 2FA doit-elle être activée avant toute opération financière ? */
+export async function fetchTwoFactorSetupRequired(client: AxiosInstance): Promise<boolean> {
+  const { data } = await client.get('/auth/me');
+  return parseResponse(setupSchema, data).requires_2fa_setup === true;
 }
 
 /** `POST /auth/forgot-password`. */
@@ -68,9 +88,17 @@ export async function generateTwoFactor(client: AxiosInstance): Promise<TwoFacto
   return parseResponse(twoFactorSetupSchema, data);
 }
 
-/** `POST /auth/2fa/enable`. */
-export const enableTwoFactor = (client: AxiosInstance, code: string) =>
-  postMessage(client, '/auth/2fa/enable', { code });
+/** `POST /auth/2fa/enable` : l'appareil qui active la 2FA est aussitôt reconnu. */
+export async function enableTwoFactor(
+  client: AxiosInstance,
+  code: string,
+  onDeviceToken?: (token: string) => void,
+): Promise<string> {
+  const { data } = await client.post('/auth/2fa/enable', { code, wants_device_token: true });
+  const { message, device_token: token } = parseResponse(messageResponseSchema, data);
+  if (token) onDeviceToken?.(token);
+  return message;
+}
 
 /** `POST /auth/2fa/disable`. */
 export const disableTwoFactor = (client: AxiosInstance, code: string) =>

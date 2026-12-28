@@ -34,6 +34,7 @@ describe('authApi', () => {
       email: 'technicien@example.test',
       password: 'secret',
       remember: true,
+      wants_device_token: true,
     });
     expect(user).toMatchObject({ role: 'technicien', email: 'technicien@example.test' });
   });
@@ -49,6 +50,7 @@ describe('authApi', () => {
       password: 'secret',
       code: '123456',
       remember: true,
+      wants_device_token: true,
     });
   });
 
@@ -86,7 +88,12 @@ describe('authApi', () => {
       { email: 'awa@example.test' },
     ],
     ['/auth/reset-password', resetPassword as MessageCall, [resetBody], resetBody],
-    ['/auth/2fa/enable', enableTwoFactor as MessageCall, ['123456'], { code: '123456' }],
+    [
+      '/auth/2fa/enable',
+      enableTwoFactor as MessageCall,
+      ['123456'],
+      { code: '123456', wants_device_token: true },
+    ],
     ['/auth/2fa/disable', disableTwoFactor as MessageCall, ['123456'], { code: '123456' }],
   ])('POST %s transmet le corps et renvoie le message', async (url, call, args, body) => {
     const { client, mock, lastBody } = setup();

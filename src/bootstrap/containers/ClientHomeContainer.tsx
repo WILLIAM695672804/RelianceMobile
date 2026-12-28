@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { useSession } from '@/core/session';
+import { useTwoFactorSetupRequired } from '@/features/auth';
 import { useTechnicianDirectory } from '@/features/directory';
 import { ClientMissionTracker, useClientMission } from '@/features/missions';
 import { useUnreadNotificationCount } from '@/features/notifications';
@@ -11,7 +12,7 @@ import {
   iconForCategory,
   type ServiceCategory,
 } from '@/features/requests';
-import { QueryGate } from '@/shared/ui';
+import { Banner, QueryGate } from '@/shared/ui';
 
 import { toTechSummary } from './techSummary';
 
@@ -26,6 +27,8 @@ export interface ClientHomeContainerProps {
   onOpenRequest: (requestId: string, assigned: boolean) => void;
   onAllRequests: () => void;
   onChat: (technicianId: string, subject: string) => void;
+  /** Activation de la 2FA, exigée avant tout paiement. */
+  onSecurity: () => void;
 }
 
 /** Onglet « Accueil » du client. */
@@ -36,6 +39,7 @@ export function ClientHomeContainer(props: ClientHomeContainerProps) {
   const catalog = useSkillCatalog();
   const directory = useTechnicianDirectory({});
   const mission = useClientMission();
+  const setupRequired = useTwoFactorSetupRequired();
   const unread = useUnreadNotificationCount();
 
   return (
@@ -66,6 +70,16 @@ export function ClientHomeContainer(props: ClientHomeContainerProps) {
             }
             recommended={technicians.slice(0, 6).map(toTechSummary)}
             active={null}
+            notice={
+              setupRequired ? (
+                <Banner
+                  tone="warning"
+                  icon="shield"
+                  message={t('errors:twoFactorSetupRequired')}
+                  onPress={props.onSecurity}
+                />
+              ) : null
+            }
             tracker={
               current ? (
                 <ClientMissionTracker

@@ -13,9 +13,10 @@ export async function fetchPayment(client: AxiosInstance, id: string): Promise<P
 }
 
 /**
- * `POST /payments/{id}/confirm` : règle le paiement en attente. L'API ne vérifie aucun code ;
- * la validation se fait sur le téléphone, auprès de l'opérateur.
+ * `POST /payments/{id}/confirm` : relit l'état auprès de l'opérateur, où se fait la validation.
+ * Vrai si le paiement est réglé ; faux (HTTP 202) s'il attend encore.
  */
-export async function confirmPayment(client: AxiosInstance, id: string): Promise<void> {
-  await client.post(`/payments/${segment(id)}/confirm`, {});
+export async function confirmPayment(client: AxiosInstance, id: string): Promise<boolean> {
+  const { status } = await client.post(`/payments/${segment(id)}/confirm`, {});
+  return status !== 202;
 }

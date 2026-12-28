@@ -3,6 +3,7 @@ import type { fr } from './fr';
 /** Ressources anglaises du socle ; la forme est imposée par les ressources françaises. */
 export const en: typeof fr = {
   common: {
+    paymentLock: { prompt: 'Confirm the payment', enableTwoFactor: 'Enable', topUp: 'Top up' },
     appName: 'Reliance',
     actions: {
       retry: 'Retry',
@@ -73,6 +74,9 @@ export const en: typeof fr = {
     forbidden: 'You are not allowed to perform this action.',
     emailNotVerified: 'Your email address is not verified.',
     twoFactorRequired: 'A two-factor authentication code is required.',
+    twoFactorSetupRequired:
+      'To protect your money, enable two-factor authentication first. You only need to do it once.',
+    paymentNotConfirmed: 'Payment not confirmed. No money was committed.',
     notFound: 'Item not found.',
     csrf: 'The request has expired. Please try again.',
     validation: 'Some information is invalid.',

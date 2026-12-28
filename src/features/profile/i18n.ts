@@ -276,7 +276,13 @@ const fr = {
       'Ajoutez ce secret à votre application d’authentification, puis saisissez le code généré.',
     twoFactorCode: 'Code de vérification',
     twoFactorConfirm: 'Confirmer',
-    twoFactorEnabled: 'Double authentification activée.',
+    twoFactorEnabled:
+      'Double authentification activée. Ce téléphone est reconnu : le code ne vous y sera plus demandé.',
+    paymentLock: 'Empreinte ou visage pour payer',
+    paymentLockHint: 'Facultatif. Confirme chaque paiement de mission sur ce téléphone.',
+    paymentLockPrompt: 'Confirmez votre identité',
+    paymentLockUnavailable:
+      'Aucun verrouillage n’est configuré. Ajoutez une empreinte, un visage ou un code dans les réglages du téléphone.',
     twoFactorDisabled: 'Double authentification désactivée.',
     verification: 'Votre adresse électronique n’est pas encore vérifiée.',
     resendVerification: 'Renvoyer le courriel de vérification',
@@ -565,7 +571,13 @@ const en: typeof fr = {
       'Add this secret to your authenticator app, then enter the generated code.',
     twoFactorCode: 'Verification code',
     twoFactorConfirm: 'Confirm',
-    twoFactorEnabled: 'Two-factor authentication enabled.',
+    twoFactorEnabled:
+      'Two-factor authentication enabled. This phone is recognised: you will not be asked for a code on it again.',
+    paymentLock: 'Fingerprint or face to pay',
+    paymentLockHint: 'Optional. Confirms every job payment on this phone.',
+    paymentLockPrompt: 'Confirm your identity',
+    paymentLockUnavailable:
+      'No screen lock is set up. Add a fingerprint, a face or a code in your phone settings.',
     twoFactorDisabled: 'Two-factor authentication disabled.',
     verification: 'Your email address is not verified yet.',
     resendVerification: 'Resend the verification email',

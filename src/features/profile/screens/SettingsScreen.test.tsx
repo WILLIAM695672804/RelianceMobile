@@ -51,8 +51,11 @@ describe('SettingsScreen (E26)', () => {
     await fireEvent.changeText(screen.getByLabelText('Code de vérification'), '123456');
     await user.press(screen.getByRole('button', { name: 'Confirmer' }));
 
-    expect(await screen.findByText('Double authentification activée.')).toBeOnTheScreen();
-    expect(JSON.parse(mock.history.post[1]?.data as string)).toEqual({ code: '123456' });
+    expect(await screen.findByText(/^Double authentification activée\./)).toBeOnTheScreen();
+    expect(JSON.parse(mock.history.post[1]?.data as string)).toEqual({
+      code: '123456',
+      wants_device_token: true,
+    });
   });
 
   it('affiche le refus d’un code invalide', async () => {

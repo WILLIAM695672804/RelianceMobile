@@ -47,10 +47,18 @@ export function toInvoiceDocument(
 export interface InvoiceContainerProps {
   invoiceId: string;
   onBack: () => void;
+  /** Activation de la 2FA, exigée avant le premier paiement. */
+  onSecurity?: () => void;
+  onTopUp?: () => void;
 }
 
 /** Facture : consultation, partage du résumé et, côté client, déclaration du paiement. */
-export function InvoiceContainer({ invoiceId, onBack }: InvoiceContainerProps) {
+export function InvoiceContainer({
+  invoiceId,
+  onBack,
+  onSecurity,
+  onTopUp,
+}: InvoiceContainerProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const role = useSession((state) => state.user?.role ?? null);
@@ -64,7 +72,18 @@ export function InvoiceContainer({ invoiceId, onBack }: InvoiceContainerProps) {
       await pay.mutateAsync(current.id);
       toast.show({ kind: 'success', title: t('billing:invoices.paid') });
     } catch (error) {
-      toast.show({ kind: 'error', title: describeError(normalizeError(error), t) });
+      const appError = normalizeError(error);
+      const action =
+        appError.kind === 'twoFactorSetupRequired'
+          ? { actionLabel: t('common:paymentLock.enableTwoFactor'), onAction: onSecurity }
+          : appError.status === 402
+            ? { actionLabel: t('common:paymentLock.topUp'), onAction: onTopUp }
+            : undefined;
+      toast.show({
+        kind: 'error',
+        title: describeError(appError, t),
+        ...(action?.onAction ? action : {}),
+      });
     }
   };
 

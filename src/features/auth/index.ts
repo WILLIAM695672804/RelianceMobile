@@ -8,7 +8,7 @@
  */
 
 export { authKeys } from './hooks/authKeys';
-export { useAccount } from './hooks/useAccount';
+export { useAccount, useTwoFactorSetupRequired } from './hooks/useAccount';
 export {
   useDisableTwoFactor,
   useEnableTwoFactor,

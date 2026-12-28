@@ -7,6 +7,8 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 export const paymentSchema = z.object({
   id: z.string(),
+  /** Absent pour un retrait, que l'administration traite. */
+  payer_id: z.string().nullish(),
   method: z.string().nullish(),
   amount: decimalSchema,
   currency: z.string().nullish(),

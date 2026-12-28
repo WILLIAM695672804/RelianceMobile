@@ -43,6 +43,9 @@ export function normalizeError(error: unknown): AppError {
     case 401:
       return new AppError({ ...base, kind: 'unauthenticated' });
     case 403:
+      if (body.requires_2fa_setup === true) {
+        return new AppError({ ...base, kind: 'twoFactorSetupRequired' });
+      }
       if (body.requires_2fa === true) return new AppError({ ...base, kind: 'twoFactorRequired' });
       if (
         body.requires_email_verification === true ||

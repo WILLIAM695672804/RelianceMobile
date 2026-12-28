@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '@/core/api';
+import { usePaymentGuard } from '@/core/security';
 
 import { captureHold, fetchHolds, placeHold, releaseHold } from '../api/holdsApi';
 import type { CapturePayload } from '../schemas/holdSchemas';
@@ -22,10 +23,14 @@ export function usePlaceHold() {
 }
 
 export function useCaptureHold(id: string) {
+  const confirmPayment = usePaymentGuard();
   const api = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: CapturePayload) => captureHold(api, id, payload),
+    mutationFn: async (payload: CapturePayload) => {
+      await confirmPayment();
+      return captureHold(api, id, payload);
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: walletKeys.all }),
   });
 }

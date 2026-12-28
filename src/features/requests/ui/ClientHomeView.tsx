@@ -53,6 +53,8 @@ export interface ClientHomeViewProps {
   onChatActive: (requestId: string) => void;
   /** Suivi miniature de la demande la plus avancée. */
   tracker?: ReactNode;
+  /** Avis important, au-dessus du suivi. */
+  notice?: ReactNode;
   /** Liste de toutes les demandes. */
   onAllRequests?: () => void;
 }
@@ -187,6 +189,10 @@ export function ClientHomeView(props: ClientHomeViewProps) {
           <Icon name="arrowR" size={20} color={dark ? '#2b2a36' : '#ffffff'} />
         </Pressable>
       </View>
+
+      {props.notice ? (
+        <View style={{ paddingHorizontal: gutter, paddingBottom: 16 }}>{props.notice}</View>
+      ) : null}
 
       {props.tracker ? (
         <Section

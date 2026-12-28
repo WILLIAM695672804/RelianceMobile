@@ -4,6 +4,13 @@ import { decimalSchema } from '@/core/api';
 
 import { isMobileMethod, PAYMENT_METHODS } from '../model/transaction';
 
+const feeRuleSchema = z.object({ rate: z.number(), fixed: z.number() });
+export type FeeRule = z.infer<typeof feeRuleSchema>;
+
+/** Frais retenus par le serveur, arrondis au franc et au plus égaux au montant. */
+export const feeOf = (amount: number, rule?: FeeRule): number =>
+  rule ? Math.round(Math.min(amount * rule.rate + rule.fixed, amount)) : 0;
+
 /** Portefeuille (`WalletResource`). */
 export const walletSchema = z.object({
   id: z.string(),
@@ -11,6 +18,9 @@ export const walletSchema = z.object({
   available_balance: decimalSchema,
   held_amount: decimalSchema.nullish(),
   currency: z.string().nullish(),
+  fee_rules: z.object({ recharge: feeRuleSchema, withdrawal: feeRuleSchema }).nullish(),
+  /** Moyens encaissés par le prestataire du serveur. */
+  payment_methods: z.array(z.string()).nullish(),
   updated_at: z.string().nullish(),
 });
 export type Wallet = z.infer<typeof walletSchema>;

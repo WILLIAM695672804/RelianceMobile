@@ -22,6 +22,7 @@ export default function ClientHomeRoute() {
             : { pathname: '/requests/[id]', params: { id } },
         )
       }
+      onSecurity={() => router.push('/settings')}
       onAllRequests={() => router.push('/requests')}
       onChat={(member, subject) =>
         router.push({ pathname: '/conversations/new', params: { member, subject } })

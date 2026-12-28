@@ -13,6 +13,7 @@ export function RechargeRoute() {
       onBack={() => router.back()}
       onDone={() => router.back()}
       onPending={toConfirmation}
+      onSecurity={() => router.push('/settings')}
     />
   );
 }
@@ -25,6 +26,7 @@ export function WithdrawRoute() {
       onBack={() => router.back()}
       onDone={() => router.back()}
       onPending={toConfirmation}
+      onSecurity={() => router.push('/settings')}
     />
   );
 }

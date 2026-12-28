@@ -8,6 +8,7 @@ import { useSession } from '@/core/session';
 import { useLogout, useResendVerification } from '@/features/auth';
 import { Banner, Button, Card, Icon, ListRow, Screen, Section, Text, TopBar } from '@/shared/ui';
 
+import { PaymentLockRow } from './PaymentLockRow';
 import { TwoFactorSection } from './TwoFactorSection';
 
 type Feedback = { tone: 'success' | 'danger'; text: string };
@@ -72,6 +73,7 @@ export function SettingsScreen({ onLanguageChange, onBack }: SettingsScreenProps
         <View style={{ paddingHorizontal: 20 }}>
           <Card padding={0}>
             <TwoFactorSection onSuccess={(text) => setFeedback({ tone: 'success', text })} />
+            <PaymentLockRow />
           </Card>
         </View>
       </Section>

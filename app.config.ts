@@ -57,6 +57,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     [
+      'expo-local-authentication',
+      { faceIDPermission: 'Reliance utilise Face ID pour confirmer vos paiements.' },
+    ],
+    [
       'expo-location',
       {
         locationWhenInUsePermission:

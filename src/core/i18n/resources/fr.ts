@@ -1,6 +1,11 @@
 /** Ressources françaises du socle (namespaces `common` et `errors`). */
 export const fr = {
   common: {
+    paymentLock: {
+      prompt: 'Confirmez le paiement',
+      enableTwoFactor: 'Activer',
+      topUp: 'Recharger',
+    },
     appName: 'Reliance',
     actions: {
       retry: 'Réessayer',
@@ -71,6 +76,9 @@ export const fr = {
     forbidden: 'Vous n’êtes pas autorisé à effectuer cette action.',
     emailNotVerified: 'Votre adresse électronique n’est pas vérifiée.',
     twoFactorRequired: 'Un code de double authentification est requis.',
+    twoFactorSetupRequired:
+      'Pour protéger votre argent, activez d’abord la double authentification. Vous ne le ferez qu’une fois.',
+    paymentNotConfirmed: 'Paiement non confirmé. Aucune somme n’a été engagée.',
     notFound: 'Élément introuvable.',
     csrf: 'La requête a expiré. Veuillez réessayer.',
     validation: 'Certaines informations sont invalides.',

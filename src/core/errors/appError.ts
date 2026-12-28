@@ -6,6 +6,10 @@ export type AppErrorKind =
   | 'forbidden'
   | 'emailNotVerified'
   | 'twoFactorRequired'
+  /** Opération financière refusée tant que la 2FA n'est pas activée. */
+  | 'twoFactorSetupRequired'
+  /** Empreinte, visage ou code du téléphone non confirmés. */
+  | 'paymentNotConfirmed'
   | 'notFound'
   | 'csrf'
   | 'validation'

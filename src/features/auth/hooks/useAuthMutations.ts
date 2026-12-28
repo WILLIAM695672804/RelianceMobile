@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '@/core/api';
-import { useSessionActions } from '@/core/session';
+import { useSession, useSessionActions } from '@/core/session';
 
 import {
   disableTwoFactor,
@@ -14,6 +14,7 @@ import {
   type LoginPayload,
   type ResetPasswordPayload,
 } from '../api/authApi';
+import { trustedDevice } from '../model/trustedDevice';
 import { authKeys } from './authKeys';
 
 /** Connexion ; en cas de succès, la session bascule et la navigation suit. */
@@ -21,7 +22,10 @@ export function useLogin() {
   const api = useApiClient();
   const { signIn } = useSessionActions();
   return useMutation({
-    mutationFn: (payload: LoginPayload) => login(api, payload),
+    mutationFn: (payload: LoginPayload) =>
+      login(api, { ...payload, device_token: trustedDevice.read(payload.email) }, (token) =>
+        trustedDevice.save(payload.email, token),
+      ),
     onSuccess: (user) => signIn(user),
   });
 }
@@ -55,10 +59,14 @@ export function useGenerateTwoFactor() {
 }
 
 export function useEnableTwoFactor() {
+  const email = useSession((state) => state.user?.email);
   const api = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (code: string) => enableTwoFactor(api, code),
+    mutationFn: (code: string) =>
+      enableTwoFactor(api, code, (token) => {
+        if (email) trustedDevice.save(email, token);
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.account() }),
   });
 }

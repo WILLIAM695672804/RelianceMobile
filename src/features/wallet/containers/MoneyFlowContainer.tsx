@@ -7,6 +7,7 @@ import { QueryGate } from '@/shared/ui';
 import { useRechargeWallet, useRequestWithdrawal, useWallet } from '../hooks/useWallet';
 import type { PaymentMethod } from '../model/transaction';
 import {
+  feeOf,
   rechargeFormSchema,
   toRechargePayload,
   toWithdrawalPayload,
@@ -28,18 +29,29 @@ export interface MoneyFlowContainerProps {
   onDone: () => void;
   /** Paiement initié, à confirmer auprès de l'opérateur. */
   onPending: (paymentId: string) => void;
+  /** Activation de la 2FA, exigée avant la première opération. */
+  onSecurity?: () => void;
 }
 
 /** Recharge ou retrait : montant, moyen de paiement et numéro mobile money. */
-export function MoneyFlowContainer({ mode, onBack, onDone, onPending }: MoneyFlowContainerProps) {
+export function MoneyFlowContainer({
+  mode,
+  onBack,
+  onDone,
+  onPending,
+  onSecurity,
+}: MoneyFlowContainerProps) {
   const { t } = useTranslation();
   const wallet = useWallet();
   const recharge = useRechargeWallet();
   const withdraw = useRequestWithdrawal();
   const [formError, setFormError] = useState<string | null>(null);
+  const [needsTwoFactor, setNeedsTwoFactor] = useState(false);
   const topUp = mode === 'topUp';
 
-  const sources: PaymentSource[] = METHODS.map((method, index) => ({
+  const accepted = wallet.data?.payment_methods;
+  const methods = accepted ? METHODS.filter((method) => accepted.includes(method)) : METHODS;
+  const sources: PaymentSource[] = methods.map((method, index) => ({
     method,
     label: t(`wallet:methods.${method}`),
     detail: t(`wallet:flow.methodDetail.${method}`),
@@ -54,6 +66,7 @@ export function MoneyFlowContainer({ mode, onBack, onDone, onPending }: MoneyFlo
       return;
     }
     setFormError(null);
+    setNeedsTwoFactor(false);
     try {
       const result = topUp
         ? await recharge.mutateAsync(toRechargePayload(input))
@@ -61,7 +74,9 @@ export function MoneyFlowContainer({ mode, onBack, onDone, onPending }: MoneyFlo
       if (result.payment_id) onPending(result.payment_id);
       else onDone();
     } catch (error) {
-      setFormError(describeError(normalizeError(error), t));
+      const appError = normalizeError(error);
+      setNeedsTwoFactor(appError.kind === 'twoFactorSetupRequired');
+      setFormError(describeError(appError, t));
     }
   };
 
@@ -73,9 +88,12 @@ export function MoneyFlowContainer({ mode, onBack, onDone, onPending }: MoneyFlo
           balance={wallet.data?.available_balance ?? 0}
           sources={sources}
           presets={PRESETS[mode]}
-          feeOf={() => 0}
+          feeOf={(amount) =>
+            feeOf(amount, wallet.data?.fee_rules?.[topUp ? 'recharge' : 'withdrawal'])
+          }
           submitting={recharge.isPending || withdraw.isPending}
           formError={formError}
+          onFormError={needsTwoFactor ? onSecurity : undefined}
           onBack={onBack}
           onSubmit={(values) => void submit(values)}
         />

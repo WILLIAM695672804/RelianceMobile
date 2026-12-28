@@ -46,6 +46,7 @@ describe('LoginContainer', () => {
       email: 'technicien@example.test',
       password: 'secret',
       remember: true,
+      wants_device_token: true,
     });
   });
 
@@ -104,6 +105,7 @@ describe('LoginContainer', () => {
       password: 'secret',
       code: '123456',
       remember: true,
+      wants_device_token: true,
     });
   });
 
