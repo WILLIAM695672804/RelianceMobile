@@ -2,6 +2,8 @@ import Constants from 'expo-constants';
 import type { ComponentType } from 'react';
 import { Platform, TurboModuleRegistry } from 'react-native';
 
+import { PrivateArea } from '@/core/monitoring';
+
 import { GeoMapLibre } from './GeoMapLibre';
 import type { GeoMapProps } from './geoMapModel';
 
@@ -23,7 +25,14 @@ const Engine: ComponentType<GeoMapProps> = googleMapsReady()
     (require('./GeoMapGoogle') as typeof import('./GeoMapGoogle')).GeoMapGoogle
   : GeoMapLibre;
 
-/** Carte géographique avec repères de personnes : Google Maps, à défaut MapLibre. */
+/**
+ * Carte géographique avec repères de personnes : Google Maps, à défaut MapLibre.
+ * Masquée dans les enregistrements de Sentry : elle montre des domiciles et des trajets.
+ */
 export function GeoMap(props: GeoMapProps) {
-  return <Engine {...props} />;
+  return (
+    <PrivateArea style={{ flex: 1 }}>
+      <Engine {...props} />
+    </PrivateArea>
+  );
 }

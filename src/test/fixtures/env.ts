@@ -8,4 +8,5 @@ export const testEnv: AppEnv = {
   wsKey: 'reliance-key',
   statefulOrigin: 'http://mobile.reliance.local',
   webUrl: 'http://web.test',
+  sentryDsn: null,
 };

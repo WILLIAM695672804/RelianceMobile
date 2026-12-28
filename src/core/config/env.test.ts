@@ -28,6 +28,7 @@ describe('parseEnv', () => {
       wsKey: 'reliance-key',
       statefulOrigin: 'http://mobile.reliance.local',
       webUrl: null,
+      sentryDsn: null,
     });
   });
 

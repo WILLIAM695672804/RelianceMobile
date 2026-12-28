@@ -1,6 +1,7 @@
-import { QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 
 import { normalizeError, type AppErrorKind } from '@/core/errors';
+import { reportError } from '@/core/monitoring';
 
 const MAX_QUERY_RETRIES = 3;
 const RETRIABLE_KINDS = new Set<AppErrorKind>(['network', 'timeout', 'server']);
@@ -18,6 +19,8 @@ export function retryDelay(attempt: number): number {
 /** QueryClient de l'application ; les mutations ne sont jamais relancées automatiquement. */
 export function createQueryClient(): QueryClient {
   return new QueryClient({
+    queryCache: new QueryCache({ onError: reportError }),
+    mutationCache: new MutationCache({ onError: reportError }),
     defaultOptions: {
       queries: {
         retry: shouldRetryQuery,

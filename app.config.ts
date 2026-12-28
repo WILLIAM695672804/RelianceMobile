@@ -13,6 +13,9 @@ const googleMapsKeys = {
   ios: process.env.GOOGLE_MAPS_IOS_API_KEY || undefined,
 };
 
+// Envoi du code source à Sentry pendant la compilation : seulement si le jeton est fourni.
+const sentryUpload = Boolean(process.env.SENTRY_AUTH_TOKEN);
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Reliance',
@@ -87,5 +90,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     ...(isDistributed ? ['./plugins/withReleaseSigning'] : []),
+    ...(sentryUpload
+      ? [
+          [
+            '@sentry/react-native/expo',
+            { organization: process.env.SENTRY_ORG, project: process.env.SENTRY_PROJECT },
+          ] as [string, object],
+        ]
+      : []),
   ],
 });

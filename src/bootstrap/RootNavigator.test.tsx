@@ -1,3 +1,4 @@
+import { setTag } from '@sentry/react-native';
 import { act, screen } from '@testing-library/react-native';
 
 import { createSessionStore } from '@/core/session';
@@ -21,12 +22,21 @@ jest.mock('expo-router', () => {
   }
   Stack.Protected = Protected;
   Stack.Screen = Screen;
-  return { Stack };
+  return {
+    Stack,
+    useSegments: () => ['(missions)', '[id]'],
+    useNavigationContainerRef: () => null,
+  };
 });
 
 jest.mock('./RealtimeBridge', () => ({ RealtimeBridge: () => null }));
 
 describe('RootNavigator', () => {
+  it('joint aux erreurs l’écran affiché, sans identifiant', async () => {
+    await renderWithProviders(<RootNavigator />);
+    expect(setTag).toHaveBeenCalledWith('screen', '/(missions)/[id]');
+  });
+
   beforeEach(() => useIntro.setState({ done: true }));
 
   it('garde l’écran de démarrage jusqu’au terme de son animation', async () => {

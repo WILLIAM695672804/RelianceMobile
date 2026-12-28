@@ -84,3 +84,15 @@ jest.mock('@maplibre/maplibre-react-native', () => {
     Marker: passthrough,
   };
 });
+
+jest.mock('@sentry/react-native', () => ({
+  init: jest.fn(),
+  captureException: jest.fn(),
+  setUser: jest.fn(),
+  setTag: jest.fn(),
+  addBreadcrumb: jest.fn(),
+  reactNavigationIntegration: () => ({ registerNavigationContainer: jest.fn() }),
+  mobileReplayIntegration: jest.fn(() => ({ name: 'MobileReplay' })),
+  consoleLoggingIntegration: jest.fn(() => ({ name: 'ConsoleLogs' })),
+  Mask: require('react-native').View,
+}));

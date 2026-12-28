@@ -4,6 +4,7 @@ import { computeGuards, useSession } from '@/core/session';
 import { PROTOTYPE_ENABLED } from '@/prototype/flag';
 
 import { useIntro } from './intro';
+import { MonitoringBridge } from './MonitoringBridge';
 import { RealtimeBridge } from './RealtimeBridge';
 
 /** Navigateur racine : chaque espace n'est accessible que si sa garde est vraie. */
@@ -67,6 +68,7 @@ export function RootNavigator() {
         <Stack.Screen name="social" />
       </Stack>
       <RealtimeBridge />
+      <MonitoringBridge />
     </>
   );
 }

@@ -4,6 +4,7 @@ import { getLocales } from 'expo-localization';
 import { nativeCookieReader } from '@/core/api';
 import { appEnv } from '@/core/config';
 import { createLanguagePreference, resolveLanguage } from '@/core/i18n';
+import { startMonitoring } from '@/core/monitoring';
 import { startConnectivitySync } from '@/core/offline';
 import { createMmkvStore } from '@/core/storage';
 import { agencyTranslations } from '@/features/agency';
@@ -33,6 +34,8 @@ import { walletTranslations } from '@/features/wallet';
 import { createServices } from './createServices';
 import { applySavedTheme } from './themePreference';
 
+// En premier : une panne au démarrage doit aussi être signalée.
+startMonitoring(appEnv);
 startConnectivitySync();
 applySavedTheme();
 
