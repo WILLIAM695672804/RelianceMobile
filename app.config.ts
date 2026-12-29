@@ -68,6 +68,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     [
+      'expo-camera',
+      {
+        cameraPermission:
+          'Reliance utilise l’appareil photo pour photographier vos justificatifs d’identité.',
+        microphonePermission: false,
+        recordAudioAndroid: false,
+        barcodeScannerEnabled: false,
+      },
+    ],
+    [
       'expo-notifications',
       { icon: './assets/notification-icon.png', color: '#c2410c', defaultChannel: 'missions' },
     ],

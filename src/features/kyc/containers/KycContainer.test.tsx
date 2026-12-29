@@ -11,6 +11,12 @@ import { kycTranslations } from '../i18n';
 import type { KycItem } from '../model/kycOverview';
 import { KycContainer, remainingShots } from './KycContainer';
 
+// Version installée avant l'ajout de la caméra intégrée : l'appareil du système est employé.
+jest.mock('expo', () => ({
+  ...jest.requireActual('expo'),
+  requireOptionalNativeModule: () => null,
+}));
+
 const item = (type: KycItem['type'], status: KycItem['status']): KycItem => ({
   type,
   status,
@@ -82,7 +88,7 @@ describe('KycContainer', () => {
       translations: [kycTranslations],
     });
     expect(await screen.findByText('Carte nationale d’identité')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Continuer en mode limité' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Fournir les pièces manquantes' })).toBeOnTheScreen();
   });
 
   it('importe la pièce depuis la galerie, jamais le selfie, et refuse un fichier trop lourd', async () => {
@@ -112,5 +118,43 @@ describe('KycContainer', () => {
 
     expect(await screen.findByRole('button', { name: 'Prendre le selfie' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Galerie' })).toBeNull();
+  });
+
+  it('annonce la fin de la vérification une fois toutes les pièces validées', async () => {
+    const api = axios.create({ baseURL: 'http://api.test/api/v1' });
+    const model = kycMine[0]!;
+    new MockAdapter(api).onGet('/auth/kyc/mine').reply(
+      200,
+      ['cni', 'photo', 'casier', 'cert'].map((type) => ({ ...model, type, status: 'approved' })),
+    );
+    await renderWithProviders(<KycContainer onBack={jest.fn()} onDone={jest.fn()} />, {
+      api,
+      translations: [kycTranslations],
+    });
+    expect(await screen.findByRole('header', { name: 'Identité vérifiée' })).toBeOnTheScreen();
+    expect(screen.queryByText('Vérification en cours')).toBeNull();
+  });
+
+  it('ne redemande que la pièce refusée, avec son motif', async () => {
+    const api = axios.create({ baseURL: 'http://api.test/api/v1' });
+    const model = kycMine[0]!;
+    new MockAdapter(api).onGet('/auth/kyc/mine').reply(
+      200,
+      ['cni', 'photo', 'casier', 'cert'].map((type) => ({
+        ...model,
+        type,
+        status: type === 'casier' ? 'rejected' : 'approved',
+        rejection_reason: type === 'casier' ? 'Document expiré' : null,
+      })),
+    );
+    await renderWithProviders(<KycContainer onBack={jest.fn()} onDone={jest.fn()} />, {
+      api,
+      translations: [kycTranslations],
+    });
+    expect(await screen.findByText('Document expiré')).toBeOnTheScreen();
+    expect(screen.queryByText('Carte nationale d’identité')).toBeNull();
+
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Soumettre à nouveau' }));
+    expect(await screen.findByText('Cadrez votre extrait de casier judiciaire')).toBeOnTheScreen();
   });
 });

@@ -17,6 +17,8 @@ export function hrefForTarget(target: NotificationTarget, role: Role | null): Hr
       return '/technicien/mission';
     case 'proposal':
       return { pathname: '/proposals/[id]', params: { id: target.id } };
+    case 'kyc':
+      return '/kyc';
     case 'wallet':
       if (role === 'client') return '/client/wallet';
       if (role === 'technicien') return '/technicien/wallet';

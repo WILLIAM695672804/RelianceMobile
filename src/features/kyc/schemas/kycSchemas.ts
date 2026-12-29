@@ -17,6 +17,8 @@ export const kycDocumentSchema = z.object({
   rejection_reason: z.string().nullish(),
   url: z.string(),
   created_at: z.string().nullish(),
+  /** Date de la décision, une fois la pièce examinée. */
+  updated_at: z.string().nullish(),
 });
 export type KycDocument = z.infer<typeof kycDocumentSchema>;
 

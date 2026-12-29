@@ -12,22 +12,47 @@ export interface KycItem {
 const createdAt = (document: KycDocument) =>
   document.created_at ? Date.parse(document.created_at) : 0;
 
+const decidedAt = (document: KycDocument) =>
+  document.updated_at ? Date.parse(document.updated_at) : createdAt(document);
+
+/** Fichiers à considérer : ceux déposés depuis le dernier refus auquel il a été répondu. */
+function currentFiles(files: readonly KycDocument[]): KycDocument[] {
+  const answered = files
+    .filter(
+      (file) =>
+        file.status === 'rejected' && files.some((other) => createdAt(other) > decidedAt(file)),
+    )
+    .map(decidedAt);
+  const since = Math.max(-Infinity, ...answered);
+  return files
+    .filter((file) => createdAt(file) > since)
+    .sort((a, b) => createdAt(b) - createdAt(a));
+}
+
 /**
- * Synthèse par justificatif attendu : le document le plus récent de chaque type fait foi.
+ * Synthèse par justificatif attendu, selon la règle du serveur (`KycDocument::overview`). Une pièce
+ * peut compter deux fichiers (recto, verso) : un seul refus la refuse, jusqu'à un nouveau dépôt.
  * Un statut absent ou inconnu vaut « en attente » ; les types non suivis sont ignorés.
  */
 export function buildKycOverview(documents: readonly KycDocument[]): KycItem[] {
   return KYC_DOCUMENT_TYPES.map((type) => {
-    const latest = documents
-      .filter((document) => document.type === type)
-      .sort((a, b) => createdAt(b) - createdAt(a))[0];
+    const files = currentFiles(documents.filter((document) => document.type === type));
+    const latest = files[0];
     if (!latest) return { type, status: 'missing', rejectionReason: null, document: null };
-    const status =
-      latest.status === 'approved' || latest.status === 'rejected' ? latest.status : 'pending';
+    const rejected = files.find((file) => file.status === 'rejected');
+    if (rejected) {
+      return {
+        type,
+        status: 'rejected',
+        rejectionReason: rejected.rejection_reason ?? null,
+        document: rejected,
+      };
+    }
+    const approved = files.every((file) => file.status === 'approved');
     return {
       type,
-      status,
-      rejectionReason: status === 'rejected' ? (latest.rejection_reason ?? null) : null,
+      status: approved ? 'approved' : 'pending',
+      rejectionReason: null,
       document: latest,
     };
   });

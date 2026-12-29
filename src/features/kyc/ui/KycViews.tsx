@@ -190,6 +190,10 @@ export interface KycCaptureViewProps {
   /** Étape du parcours (2 pour le document, 3 pour le selfie). */
   step: number;
   photo: UploadFile | null;
+  /** Aperçu en direct, affiché dans le cadre tant qu'aucune photo n'est prise. */
+  camera?: ReactNode;
+  /** Prise de vue en cours, ou appareil photo en démarrage. */
+  capturing?: boolean;
   /** Envoi de la prise de vue retenue en cours. */
   submitting?: boolean;
   /** Motif de refus du dernier fichier choisi, déjà traduit. */
@@ -206,11 +210,13 @@ export interface KycCaptureViewProps {
 
 const CAMERA = '#0e0e12';
 
-/** Prise de vue du document ou du selfie, sur fond noir ; l'appareil photo est celui du système. */
+/** Prise de vue du document ou du selfie, sur fond noir, aperçu en direct dans le cadre. */
 export function KycCaptureView({
   shot,
   step,
   photo,
+  camera = null,
+  capturing = false,
   submitting = false,
   error = null,
   onOpenSettings,
@@ -280,7 +286,15 @@ export function KycCaptureView({
             />
           ) : (
             <>
-              <Icon name={selfie ? 'user' : 'badge'} size={64} color="rgba(255, 255, 255, 0.35)" />
+              {camera && !capturing ? null : (
+                <Icon
+                  name={selfie ? 'user' : 'badge'}
+                  size={64}
+                  color="rgba(255, 255, 255, 0.35)"
+                />
+              )}
+              {camera}
+              {camera ? <FrameMask radius={selfie ? 120 : 14} /> : null}
               {selfie ? null : <FrameCorners />}
             </>
           )}
@@ -350,6 +364,8 @@ export function KycCaptureView({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t(selfie ? 'kyc:flow.takeSelfie' : 'kyc:flow.takePhoto')}
+            accessibilityState={{ disabled: capturing, busy: capturing }}
+            disabled={capturing}
             onPress={() => pick('camera')}
             style={({ pressed }) => ({
               width: 76,
@@ -358,7 +374,7 @@ export function KycCaptureView({
               borderWidth: 9,
               borderColor: '#ffffff',
               backgroundColor: '#c2410c',
-              opacity: pressed ? 0.8 : 1,
+              opacity: capturing ? 0.4 : pressed ? 0.8 : 1,
             })}
           />
           {selfie || !canPickFile ? (
@@ -412,6 +428,26 @@ function SourceButton({
   );
 }
 
+/** Android n'arrondit pas l'aperçu natif : une bordure de la couleur du fond en recouvre les angles. */
+function FrameMask({ radius }: { radius: number }) {
+  const width = 90;
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        top: -width,
+        right: -width,
+        bottom: -width,
+        left: -width,
+        borderWidth: width,
+        borderRadius: radius + width,
+        borderColor: CAMERA,
+      }}
+    />
+  );
+}
+
 /** Équerres orange du cadre de prise de vue. */
 function FrameCorners() {
   const corner = {
@@ -431,7 +467,7 @@ function FrameCorners() {
 }
 
 export interface KycStatusViewProps {
-  status: 'pending' | 'rejected';
+  status: 'pending' | 'incomplete' | 'approved' | 'rejected';
   /** Étapes de l'examen (en cours) ou motifs du refus. */
   items: readonly {
     label: string;
@@ -439,15 +475,23 @@ export interface KycStatusViewProps {
     state?: 'done' | 'active' | 'todo';
     icon?: IconName;
   }[];
+  onBack?: () => void;
   onContinue: () => void;
   onSupport?: () => void;
 }
 
 /** Vérification en cours ou refusée (maquettes `KYCPendingScreen`, `KYCRejectedScreen`). */
-export function KycStatusView({ status, items, onContinue, onSupport }: KycStatusViewProps) {
+export function KycStatusView({
+  status,
+  items,
+  onBack,
+  onContinue,
+  onSupport,
+}: KycStatusViewProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const rejected = status === 'rejected';
+  const approved = status === 'approved';
 
   return (
     <Screen
@@ -455,8 +499,16 @@ export function KycStatusView({ status, items, onContinue, onSupport }: KycStatu
       footer={
         <View style={{ gap: 8 }}>
           <Button
-            label={t(rejected ? 'kyc:flow.resubmit' : 'kyc:flow.continueLimited')}
-            variant={rejected ? 'primary' : 'dark'}
+            label={t(
+              rejected
+                ? 'kyc:flow.resubmit'
+                : approved
+                  ? 'kyc:flow.finish'
+                  : status === 'incomplete'
+                    ? 'kyc:flow.complete'
+                    : 'kyc:flow.continueLimited',
+            )}
+            variant={rejected || status === 'incomplete' ? 'primary' : 'dark'}
             size="lg"
             full
             onPress={onContinue}
@@ -467,6 +519,11 @@ export function KycStatusView({ status, items, onContinue, onSupport }: KycStatu
         </View>
       }
     >
+      {onBack ? (
+        <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+          <BackButton onPress={onBack} />
+        </View>
+      ) : null}
       <View style={{ alignItems: 'center', paddingHorizontal: 24, paddingTop: 40, gap: 14 }}>
         <View
           style={{
@@ -499,11 +556,26 @@ export function KycStatusView({ status, items, onContinue, onSupport }: KycStatu
               justifyContent: 'center',
             }}
           >
-            <Icon name={rejected ? 'close' : 'clock'} size={36} tone="onPrimary" />
+            <Icon
+              name={rejected ? 'close' : approved ? 'check' : 'clock'}
+              size={36}
+              tone="onPrimary"
+            />
           </View>
         </View>
         {rejected ? null : (
-          <Pill label={t('kyc:flow.underReview')} tone="warning" size="sm" icon="clock" />
+          <Pill
+            label={t(
+              approved
+                ? 'kyc:statuses.approved'
+                : status === 'incomplete'
+                  ? 'kyc:statuses.missing'
+                  : 'kyc:flow.underReview',
+            )}
+            tone={approved ? 'success' : 'warning'}
+            size="sm"
+            icon={approved ? 'check' : 'clock'}
+          />
         )}
         <Text
           variant="headline"
@@ -511,7 +583,7 @@ export function KycStatusView({ status, items, onContinue, onSupport }: KycStatu
           accessibilityRole="header"
           style={{ fontSize: 26, lineHeight: 30 }}
         >
-          {t(rejected ? 'kyc:flow.rejectedTitle' : 'kyc:flow.pendingTitle')}
+          {t(`kyc:flow.${status}Title`)}
         </Text>
         <Text
           variant="label"
@@ -519,7 +591,7 @@ export function KycStatusView({ status, items, onContinue, onSupport }: KycStatu
           align="center"
           style={{ fontFamily: theme.fontFamily.body, maxWidth: 300 }}
         >
-          {t(rejected ? 'kyc:flow.rejectedBody' : 'kyc:flow.pendingBody')}
+          {t(`kyc:flow.${status}Body`)}
         </Text>
       </View>
       <View style={{ paddingHorizontal: 24, paddingTop: 24 }}>

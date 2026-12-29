@@ -38,6 +38,22 @@ describe('buildKycOverview', () => {
     });
   });
 
+  it('refuse la pièce entière si une seule face l’est, jusqu’à un nouveau dépôt', () => {
+    const recto = doc({
+      id: 'recto',
+      status: 'rejected',
+      rejection_reason: 'Reflets',
+      updated_at: '2026-09-17T10:00:00Z',
+    });
+    const verso = doc({ id: 'verso', status: 'approved', created_at: '2026-09-16T10:00:05Z' });
+    expect(buildKycOverview([recto, verso])[0]).toMatchObject({
+      status: 'rejected',
+      rejectionReason: 'Reflets',
+    });
+    const resent = doc({ id: 'neuf', created_at: '2026-09-18T10:00:00Z' });
+    expect(buildKycOverview([recto, verso, resent])[0]).toMatchObject({ status: 'pending' });
+  });
+
   it('expose le motif de refus', () => {
     const [cni] = buildKycOverview([
       doc({ status: 'rejected', rejection_reason: 'Document illisible' }),

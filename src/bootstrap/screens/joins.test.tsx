@@ -23,7 +23,13 @@ import { WalletRoute } from './WalletRoute';
  */
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), dismissTo: jest.fn() },
+  router: {
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    canGoBack: () => true,
+    dismissTo: jest.fn(),
+  },
   useLocalSearchParams: () => ({
     id: 'r1',
     jobId: 'j1',
@@ -89,7 +95,9 @@ jest.mock('@/features/wallet', () => ({
   TransactionDetailScreen: mockCapture,
   PaymentConfirmationScreen: mockCapture,
 }));
+let mockSkills: unknown[] | undefined = [];
 jest.mock('@/features/profile', () => ({
+  useMyTechnicianSkills: () => ({ data: mockSkills }),
   ProfileScreen: mockCapture,
   TechOnboardingContainer: mockCapture,
   TechnicianSetupScreen: mockCapture,
@@ -344,5 +352,16 @@ describe('jointures du compte', () => {
     call('onDone');
 
     expect(router.push).toHaveBeenCalledWith('/setup');
+  });
+
+  it('revient en arrière une fois le technicien déjà installé', async () => {
+    mockSkills = [{ slug: 'plomberie' }];
+    await render(<KycRoute />);
+
+    call('onDone');
+
+    expect(router.back).toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+    mockSkills = [];
   });
 });

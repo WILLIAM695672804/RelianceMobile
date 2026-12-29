@@ -40,6 +40,9 @@ describe('notificationTarget', () => {
 
   it('ne propose rien sans identifiant exploitable', () => {
     expect(notificationTarget(notification({ type: 'kyc' }), 'agence')).toBeNull();
+    expect(notificationTarget(notification({ type: 'kyc_status' }), 'technicien')).toEqual({
+      kind: 'kyc',
+    });
     expect(notificationTarget(notification({ request_id: 'r1' }), 'agence')).toBeNull();
   });
 });

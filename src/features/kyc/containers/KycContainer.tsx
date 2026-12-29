@@ -1,10 +1,20 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { UploadFile } from '@/core/api';
 import { describeError, normalizeError } from '@/core/errors';
 import { openAppSettings } from '@/shared/location';
-import { canPickDocument, pickDocument, pickImage } from '@/shared/media';
+import { reportError } from '@/core/monitoring';
+import {
+  canPickDocument,
+  canUseLiveCamera,
+  LiveCamera,
+  pickDocument,
+  pickImage,
+  type LiveCameraHandle,
+  type LiveCameraState,
+  type PickImageResult,
+} from '@/shared/media';
 import { QueryGate, useToast } from '@/shared/ui';
 
 import { useKycDocuments, useUploadKycDocument } from '../hooks/useKyc';
@@ -54,7 +64,7 @@ export function remainingShots(items: readonly KycItem[], sides: 1 | 2): KycShot
 
 export interface KycContainerProps {
   onBack: () => void;
-  /** Toutes les pièces déposées : poursuite du parcours d'installation. */
+  /** Plus rien à fournir : installation du technicien, ou retour s'il est déjà installé. */
   onDone: () => void;
 }
 
@@ -66,33 +76,66 @@ export function KycContainer({ onBack, onDone }: KycContainerProps) {
   const upload = useUploadKycDocument();
   const [phase, setPhase] = useState<Phase | null>(null);
   const [queue, setQueue] = useState<KycShot[]>([]);
-  const [refusal, setRefusal] = useState<'denied' | 'tooLarge' | 'unsupported' | null>(null);
+  const [refusal, setRefusal] = useState<'denied' | 'failed' | 'tooLarge' | 'unsupported' | null>(
+    null,
+  );
   const [photo, setPhoto] = useState<UploadFile | null>(null);
+  const [capturing, setCapturing] = useState(false);
+  const camera = useRef<LiveCameraHandle>(null);
+  const [cameraState, setCameraState] = useState<LiveCameraState>('starting');
+  // En panne, l'appareil photo du système prend le relais.
+  const live = canUseLiveCamera() && cameraState !== 'failed';
 
   const items = documents.data ? buildKycOverview(documents.data) : [];
   const incomplete = remainingShots(items, 2).length > 0;
   const current: Phase =
     phase ?? (incomplete && items.every((item) => item.status === 'missing') ? 'start' : 'status');
 
-  const begin = (document: KycDocument) => {
-    const sides = KYC_DOCUMENTS.find((option) => option.key === document)?.sides ?? 2;
-    const shots = remainingShots(items, sides);
+  const beginShots = (shots: KycShot[]) => {
     setQueue(shots);
     setPhoto(null);
     setPhase(shots[0] ?? 'status');
   };
 
+  const begin = (document: KycDocument) =>
+    beginShots(
+      remainingShots(items, KYC_DOCUMENTS.find((option) => option.key === document)?.sides ?? 2),
+    );
+
+  /** Le choix du document ne se pose que si la pièce d'identité est à refaire. */
+  const resume = () => {
+    const shots = remainingShots(items, 2);
+    if (shots.includes('front')) setPhase('start');
+    else beginShots(shots);
+  };
+
+  const pick = async (source: KycSource): Promise<PickImageResult> => {
+    if (source === 'file') return pickDocument();
+    if (source === 'camera' && live) {
+      if (cameraState === 'denied' || !camera.current) return { status: 'denied' };
+      return { status: 'picked', file: await camera.current.take() };
+    }
+    return pickImage(source, { quality: 0.7, frontCamera: current === 'selfie' });
+  };
+
   const capture = async (source: KycSource): Promise<UploadFile | null> => {
     setRefusal(null);
-    const picked =
-      source === 'file'
-        ? await pickDocument()
-        : await pickImage(source, { quality: 0.7, frontCamera: current === 'selfie' });
-    if (picked.status === 'canceled') return null;
-    const reason =
-      picked.status === 'denied' ? 'denied' : refusalOf(picked.file, picked.size ?? null);
-    setRefusal(reason);
-    return picked.status === 'picked' && !reason ? picked.file : null;
+    setCapturing(true);
+    try {
+      const picked = await pick(source);
+      if (picked.status === 'canceled') return null;
+      const reason =
+        picked.status === 'denied' ? 'denied' : refusalOf(picked.file, picked.size ?? null);
+      setRefusal(reason);
+      return picked.status === 'picked' && !reason ? picked.file : null;
+    } catch (error) {
+      // Jamais d'appui sans effet : l'échec se dit, et le bouton se libère.
+      reportError(error);
+      setRefusal('failed');
+      return null;
+    } finally {
+      setCapturing(false);
+    }
   };
 
   const next = async (shot: KycShot) => {
@@ -119,10 +162,19 @@ export function KycContainer({ onBack, onDone }: KycContainerProps) {
         }
         if (current === 'status') {
           const rejected = items.some((item) => item.status === 'rejected');
+          const approved = items.every((item) => item.status === 'approved');
+          const status = rejected
+            ? 'rejected'
+            : approved
+              ? 'approved'
+              : incomplete
+                ? 'incomplete'
+                : 'pending';
           return (
             <KycStatusView
-              status={rejected ? 'rejected' : 'pending'}
-              items={items.map((item) => ({
+              status={status}
+              // Un refus ne présente que les pièces à refaire, avec leur motif.
+              items={(rejected ? items.filter(needs) : items).map((item) => ({
                 label: t(`kyc:types.${item.type}`),
                 detail: item.rejectionReason ?? t(`kyc:statuses.${item.status}`),
                 state:
@@ -132,7 +184,8 @@ export function KycContainer({ onBack, onDone }: KycContainerProps) {
                       ? 'active'
                       : 'todo',
               }))}
-              onContinue={() => (incomplete ? setPhase('start') : onDone())}
+              onBack={onBack}
+              onContinue={incomplete ? resume : onDone}
             />
           );
         }
@@ -142,15 +195,30 @@ export function KycContainer({ onBack, onDone }: KycContainerProps) {
             shot={shot}
             step={SHOT_STEP[shot]}
             photo={photo}
+            camera={
+              live ? (
+                <LiveCamera
+                  key={shot}
+                  ref={camera}
+                  front={shot === 'selfie'}
+                  onState={setCameraState}
+                />
+              ) : null
+            }
+            capturing={capturing || (live && cameraState === 'starting')}
             submitting={upload.isPending}
             error={
-              refusal === 'denied'
+              refusal === 'denied' || (live && cameraState === 'denied')
                 ? t('kyc:permissionDenied')
                 : refusal
                   ? t(`kyc:flow.refused.${refusal}`)
                   : null
             }
-            onOpenSettings={refusal === 'denied' ? openAppSettings : undefined}
+            onOpenSettings={
+              refusal === 'denied' || (live && cameraState === 'denied')
+                ? openAppSettings
+                : undefined
+            }
             canPickFile={canPickDocument()}
             onCapture={capture}
             onPhoto={setPhoto}
