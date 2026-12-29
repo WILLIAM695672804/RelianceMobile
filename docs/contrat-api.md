@@ -227,7 +227,7 @@ Aucun événement ne définit `broadcastAs` : le nom diffusé est `App\Events\<C
 - Les créneaux renvoient `start_time` au format `HH:MM:SS` en lecture et `HH:MM` à la création ; le mobile normalise.
 - La table `agencies` n'a ni `owner_id` ni `email`/`phone` : le contrôleur écrivait des champs inexistants et comparait un propriétaire toujours nul (toute mise à jour échouait en 403). Corrigé dans `RelianceBackend` (`fix(profile)`) : la responsabilité suit l'appartenance au rôle `admin`, les coordonnées vivent dans `contact_email` et `contact_phone`, et `AgencyMembership` gagne ses relations.
 - `/posts/{id}` capturait `/posts/feed` et `/posts/trending` faute de contrainte UUID. Corrigé dans `RelianceBackend` (`fix(social)`).
-- `GET /my-agency` expose les membres sous forme de comptes bruts (courriel et `meta` compris).
+- `GET /my-agency` exposait les membres sous forme de comptes bruts (courriel et `meta` compris). Corrigé dans `RelianceBackend` : seuls `id`, `name`, `avatar_url`, `verified` et `pivot` sont rendus.
 - `FeedService::suggestionsToFollow` sélectionnait `is_verified`, colonne inexistante (`users.verified`) : `/follows/suggestions` répondait 500. Corrigé dans `RelianceBackend` (`fix(social)`).
 - `GET /follows/suggestions` ne filtre pas par rôle : des clients peuvent être suggérés.
 
@@ -255,6 +255,11 @@ Aucun événement ne définit `broadcastAs` : le nom diffusé est `App\Events\<C
   3. le fournisseur rappelle le serveur, qui rouvre l'application sur `<schéma>://social?code=…` ou `?error=cancelled|failed|expired` ;
   4. `POST /auth/social/exchange { code, secret, role?, two_factor_code? }` → **200** ou **201** `{ user, created }`. **409** `role_required` : aucun compte, type à choisir ; **403** `requires_2fa`, `disabled` ou `email_unverified` ; **401** : code 2FA erroné ; **410** : tentative expirée.
 - `PUT /auth/profile` accepte `agency_name` et `address` pour une agence. `user.meta.name_missing` signale un nom non transmis par le fournisseur.
+- **Agences** : l'inscription crée l'agence, dont le compte est administrateur ; `PUT /auth/profile` avec `agency_name` la crée ou la met à jour.
+  - `POST /agencies` : comptes agence seulement (**403**), une seule agence par compte (**422**).
+  - `PUT /agencies/{id}` : un champ absent est conservé, un champ `null` est effacé (sauf `name`, **422**).
+  - `GET /agencies` : administrateurs de la plateforme. `GET /agencies/{id}` et `/members` : membres de l'agence, **403** sinon.
+  - `POST /agencies/{id}/members` : technicien au compte actif, **422** sinon. Le compte agence titulaire ne peut être retiré (**422**).
 - **Création de compte retirée du mobile** : `POST /auth/register` n'est plus appelé ; « Créer un compte » ouvre `<site>/devenir-membre`. Les boutons Google et Apple sont gelés : `app/(auth)/login.tsx` ne transmet plus `social`.
 - `GET /proposals/my` : le mobile exploite désormais `created_at`, `request.client.name` et `request.photos` (écran de détail d'une demande entrante, `/proposals/[id]`).
 - `POST /auth/kyc/upload` : JPEG, PNG ou PDF, 5 Mo au plus, contrôlés avant l'envoi. Le selfie ne provient que de l'appareil photo.
