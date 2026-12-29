@@ -1,0 +1,25 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'cm.reliance.live'
+version = '0.1.0'
+
+android {
+  namespace "cm.reliance.live"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  // Mêmes versions qu'expo-notifications, dont ce module prolonge le service.
+  implementation project(':expo-notifications')
+  implementation 'androidx.core:core:1.17.0'
+  implementation 'com.google.firebase:firebase-messaging:25.0.1'
+}

@@ -32,6 +32,7 @@ import { reviewsTranslations } from '@/features/reviews';
 import { walletTranslations } from '@/features/wallet';
 
 import { createServices } from './createServices';
+import { forgetPhone } from './pushRegistration';
 import { applySavedTheme } from './themePreference';
 
 // En premier : une panne au démarrage doit aussi être signalée.
@@ -60,6 +61,7 @@ export const searchHistory = createSearchHistory(createMmkvStore('reliance.prefe
 export const services = createServices({
   env: appEnv,
   cookies: nativeCookieReader,
+  beforeLogout: forgetPhone,
   sessionStorage: createMmkvStore('reliance.session'),
   cacheStorage: createMmkvStore('reliance.query-cache'),
   appVersion: Constants.expoConfig?.version ?? '0.0.0',

@@ -32,7 +32,7 @@ export interface NotificationSettingsViewProps {
   status: 'loading' | 'error' | 'ready';
   channels: ChannelMap;
   errorKind?: AppErrorKind;
-  /** Le serveur n'émet pas encore de notification poussée : le canal reste désactivé. */
+  /** Faux sur iPhone et dans une version installée avant l'ajout des alertes. */
   pushAvailable?: boolean;
   dirty: boolean;
   saving: boolean;
@@ -115,9 +115,9 @@ export function NotificationSettingsView({
                     label={t(`notifications:settings.${channel}`)}
                     hint={
                       unavailable
-                        ? t('notifications:settings.pushHint')
+                        ? t('notifications:settings.pushUnavailable')
                         : channel === 'push'
-                          ? undefined
+                          ? t('notifications:settings.pushHint')
                           : t(`notifications:settings.hints.${channel}`)
                     }
                     value={unavailable ? false : channels[channel]}

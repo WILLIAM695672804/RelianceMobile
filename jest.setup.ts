@@ -96,3 +96,15 @@ jest.mock('@sentry/react-native', () => ({
   consoleLoggingIntegration: jest.fn(() => ({ name: 'ConsoleLogs' })),
   Mask: require('react-native').View,
 }));
+
+jest.mock('expo-notifications', () => ({
+  AndroidImportance: { HIGH: 6 },
+  setNotificationChannelAsync: jest.fn(async () => null),
+  getPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  getDevicePushTokenAsync: jest.fn(async () => ({ type: 'android', data: 'jeton-telephone' })),
+  getLastNotificationResponse: jest.fn(() => null),
+  clearLastNotificationResponse: jest.fn(),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  dismissAllNotificationsAsync: jest.fn(async () => undefined),
+}));

@@ -50,3 +50,5 @@ export function toChannelMap(settings: NotificationSetting[]): ChannelMap {
 }
 
 export const messageResponseSchema = z.object({ message: z.string() });
+
+export const pushTokenResponseSchema = z.object({ data: z.object({ id: z.string() }) });

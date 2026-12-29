@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 const isProduction = process.env.EXPO_PUBLIC_ENV === 'production';
@@ -15,6 +18,10 @@ const googleMapsKeys = {
 
 // Envoi du code source à Sentry pendant la compilation : seulement si le jeton est fourni.
 const sentryUpload = Boolean(process.env.SENTRY_AUTH_TOKEN);
+
+// Fichier de Firebase, hors du dépôt : sans lui, l'application fonctionne sans alertes à distance.
+const firebaseFile = './google-services.json';
+const hasFirebase = existsSync(resolve(__dirname, firebaseFile));
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -35,6 +42,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     ...config.android,
     package: appId,
+    googleServicesFile: hasFirebase ? firebaseFile : undefined,
     // Permission sensible héritée du modèle Expo ; seule la surcouche de débogage de React Native s'en sert.
     blockedPermissions: isDistributed ? ['android.permission.SYSTEM_ALERT_WINDOW'] : [],
   },
@@ -58,6 +66,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           'Reliance utilise l’appareil photo pour photographier vos justificatifs d’identité.',
         microphonePermission: false,
       },
+    ],
+    [
+      'expo-notifications',
+      { icon: './assets/notification-icon.png', color: '#c2410c', defaultChannel: 'missions' },
     ],
     [
       'expo-local-authentication',

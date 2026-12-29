@@ -5,6 +5,7 @@ import { PROTOTYPE_ENABLED } from '@/prototype/flag';
 
 import { useIntro } from './intro';
 import { MonitoringBridge } from './MonitoringBridge';
+import { PushBridge } from './PushBridge';
 import { RealtimeBridge } from './RealtimeBridge';
 
 /** Navigateur racine : chaque espace n'est accessible que si sa garde est vraie. */
@@ -69,6 +70,7 @@ export function RootNavigator() {
       </Stack>
       <RealtimeBridge />
       <MonitoringBridge />
+      <PushBridge ready={introDone} />
     </>
   );
 }

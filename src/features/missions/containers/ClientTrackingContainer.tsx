@@ -12,6 +12,7 @@ import {
   useTechnicianPosition,
 } from '../hooks/useMissions';
 import { pointOf, useApproach } from '../hooks/useApproach';
+import { useLiveTracking } from '../hooks/useLiveTracking';
 import { JOB_TIMELINE, timelineIndexOf } from '../model/jobStatus';
 import type { ClientMission } from '../schemas/missionSchemas';
 import { TrackingView, type TrackingPhase } from '../ui/TrackingView';
@@ -66,6 +67,13 @@ export function ClientTrackingContainer(props: ClientTrackingContainerProps) {
       ? pointOf(position.data)
       : null;
   const approach = useApproach(jobId, technicianAt, destination, enRoute);
+
+  useLiveTracking(
+    current?.request.id,
+    status,
+    current?.technician?.name ?? undefined,
+    approach.route,
+  );
 
   const actionFor = (data: ClientMission) => {
     const requestId = data.request.id;

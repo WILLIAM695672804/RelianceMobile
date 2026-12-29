@@ -2,6 +2,7 @@ import type { TranslationResources } from '@/core/i18n';
 
 const fr = {
   title: 'Notifications',
+  channels: { missions: 'Demandes et missions', messages: 'Messages' },
   empty: 'Aucune notification.',
   unread: '{{count}} non lue(s)',
   allRead: 'Tout est lu.',
@@ -31,8 +32,9 @@ const fr = {
     title: 'Préférences de notification',
     hint: 'Choisissez par quels canaux vous souhaitez être informé.',
     in_app: 'Dans l’application',
-    push: 'Notifications poussées',
-    pushHint: 'Non encore disponible : le serveur n’envoie pas de notification poussée.',
+    push: 'Alertes sur le téléphone',
+    pushHint: 'Alertes sur ce téléphone, même application fermée.',
+    pushUnavailable: 'Indisponible sur cette version de l’application.',
     email: 'Courriel',
     sms: 'SMS',
     enabled: 'Activé',
@@ -52,6 +54,7 @@ const fr = {
 
 const en: typeof fr = {
   title: 'Notifications',
+  channels: { missions: 'Requests and jobs', messages: 'Messages' },
   empty: 'No notification.',
   unread: '{{count}} unread',
   allRead: 'Everything is read.',
@@ -82,7 +85,8 @@ const en: typeof fr = {
     hint: 'Choose the channels you want to be informed through.',
     in_app: 'In the app',
     push: 'Push notifications',
-    pushHint: 'Not available yet: the server does not send push notifications.',
+    pushHint: 'Alerts on this phone, even when the app is closed.',
+    pushUnavailable: 'Not available in this version of the app.',
     email: 'Email',
     sms: 'SMS',
     enabled: 'On',

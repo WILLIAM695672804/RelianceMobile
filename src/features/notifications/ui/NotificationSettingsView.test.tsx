@@ -42,10 +42,10 @@ describe('NotificationSettingsView', () => {
     expect(props.onToggle).toHaveBeenCalledWith('email', !channels.email);
   });
 
-  it('désactive le canal poussé tant que le serveur ne l’émet pas', async () => {
+  it('désactive les alertes du téléphone là où elles sont indisponibles', async () => {
     const user = userEvent.setup();
     const { props } = await setup();
-    const push = screen.getByRole('switch', { name: 'Notifications poussées' });
+    const push = screen.getByRole('switch', { name: 'Alertes sur le téléphone' });
     expect(push).toBeDisabled();
     await user.press(push);
     expect(props.onToggle).not.toHaveBeenCalled();

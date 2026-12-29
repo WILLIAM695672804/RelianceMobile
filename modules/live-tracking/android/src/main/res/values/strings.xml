@@ -1,0 +1,10 @@
+<resources>
+  <string name="live_channel">Suivi du technicien en direct</string>
+  <string name="live_technician">Votre technicien</string>
+  <string name="live_en_route">%1$s est en route</string>
+  <string name="live_arrived">%1$s est arrivé</string>
+  <string name="live_arrived_text">Votre technicien est sur place.</string>
+  <string name="live_arrived_short">Arrivé</string>
+  <string name="live_arrival">Arrivée estimée à %1$s</string>
+  <string name="live_computing">Calcul de l’heure d’arrivée…</string>
+</resources>

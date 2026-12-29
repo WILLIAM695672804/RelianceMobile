@@ -1,6 +1,6 @@
 # ADR 0008 — Notifications push différées
 
-- Statut : acceptée (14/09/2026)
+- Statut : remplacée par l'ADR 0011 (acceptée le 14/09/2026)
 
 ## Contexte
 

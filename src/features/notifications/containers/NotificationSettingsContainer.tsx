@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { normalizeError } from '@/core/errors';
+import { pushSupported } from '@/core/push';
 
 import { useNotificationSettings, useUpdateNotificationSettings } from '../hooks/useNotifications';
 import type { ChannelMap, NotificationChannel } from '../schemas/notificationSchemas';
@@ -34,6 +35,7 @@ export function NotificationSettingsContainer({ onBack }: NotificationSettingsCo
       status={settings.isPending ? 'loading' : settings.isError ? 'error' : 'ready'}
       channels={channels ?? { in_app: true, push: true, email: true, sms: true }}
       errorKind={settings.isError ? normalizeError(settings.error).kind : undefined}
+      pushAvailable={pushSupported()}
       dirty={draft !== null}
       saving={update.isPending}
       outcome={outcome}

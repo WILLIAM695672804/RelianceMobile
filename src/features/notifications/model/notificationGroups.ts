@@ -30,7 +30,7 @@ const FINANCE_TYPES = new Set([
 ]);
 
 /** Rubrique d'une notification, déduite du `payload.type` posé par le serveur. */
-export function categoryOf(notification: AppNotification): NotificationCategory {
+export function categoryOf(notification: Pick<AppNotification, 'payload'>): NotificationCategory {
   const type = notification.payload?.type;
   if (typeof type !== 'string') return 'account';
   if (MISSION_TYPES.has(type)) return 'mission';

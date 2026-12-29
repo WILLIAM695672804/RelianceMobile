@@ -50,3 +50,6 @@ dist/
 modules/*/android/build/
 modules/*/android/.cxx/
 modules/*/ios/build/
+
+# Firebase : un fichier par poste, téléchargé depuis la console
+/google-services.json

@@ -39,3 +39,4 @@ export {
   NotificationSettingsContainer,
   type NotificationSettingsContainerProps,
 } from './containers/NotificationSettingsContainer';
+export { registerPushToken, removePushToken } from './api/notificationsApi';

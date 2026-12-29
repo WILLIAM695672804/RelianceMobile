@@ -48,6 +48,8 @@ export interface ServicesDeps {
   realtimeFactory?: (deps: RealtimeClientDeps) => RealtimeClient;
   /** Instance HTTP dédiée à `/sanctum/csrf-cookie` (remplaçable en test). */
   csrfHttp?: AxiosInstance;
+  /** Dernières requêtes du compte, avant la fermeture de sa session ; ne doit pas échouer. */
+  beforeLogout?: (api: AxiosInstance) => Promise<void>;
 }
 
 export interface AppServices {
@@ -104,7 +106,10 @@ export function createServices(deps: ServicesDeps): AppServices {
   );
 
   const logoutDeps: LogoutDeps = {
-    callLogout: () => api.post('/auth/logout'),
+    callLogout: async () => {
+      await deps.beforeLogout?.(api);
+      await api.post('/auth/logout');
+    },
     cookies: deps.cookies,
     csrf,
     realtime,

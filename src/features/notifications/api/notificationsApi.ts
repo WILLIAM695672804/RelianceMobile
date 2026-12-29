@@ -5,6 +5,7 @@ import { parseResponse } from '@/core/api';
 import {
   messageResponseSchema,
   notificationPageSchema,
+  pushTokenResponseSchema,
   settingsResponseSchema,
   toChannelMap,
   unreadCountSchema,
@@ -61,4 +62,19 @@ export async function updateNotificationSettings(
 ): Promise<ChannelMap> {
   const { data } = await client.put('/notification-settings', channels);
   return toChannelMap(parseResponse(settingsResponseSchema, data).data);
+}
+
+/** `POST /push-tokens` : rattache le jeton Firebase de ce téléphone ; renvoie son identifiant. */
+export async function registerPushToken(client: AxiosInstance, token: string): Promise<string> {
+  const { data } = await client.post('/push-tokens', {
+    token,
+    provider: 'fcm',
+    device_type: 'android',
+  });
+  return parseResponse(pushTokenResponseSchema, data).data.id;
+}
+
+/** `DELETE /push-tokens/{id}`. */
+export async function removePushToken(client: AxiosInstance, id: string): Promise<void> {
+  await client.delete(`/push-tokens/${segment(id)}`);
 }

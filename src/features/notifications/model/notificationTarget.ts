@@ -13,7 +13,7 @@ export type NotificationTarget =
 /** Réponse attendue sur un devis : l'écran des devis s'ouvre directement. */
 const QUOTE_TYPES = new Set(['quote_received', 'quote_rejected', 'quote_countered']);
 
-function idOf(notification: AppNotification, key: string): string | null {
+function idOf(notification: Pick<AppNotification, 'payload'>, key: string): string | null {
   const value = notification.payload?.[key];
   return typeof value === 'string' && value.length > 0 ? value : null;
 }
@@ -23,7 +23,7 @@ function idOf(notification: AppNotification, key: string): string | null {
  * d'abord, puis demande (côté client) ou mission (côté technicien), enfin portefeuille.
  */
 export function notificationTarget(
-  notification: AppNotification,
+  notification: Pick<AppNotification, 'payload'>,
   role: 'client' | 'technicien' | 'agence' | null,
 ): NotificationTarget | null {
   const conversationId = idOf(notification, 'conversation_id');

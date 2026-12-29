@@ -16,6 +16,8 @@ export interface TechnicianRoute {
   path: Coordinates[];
   minutes: number;
   kilometres: number;
+  /** Part du trajet déjà parcourue, de 0 à 100. */
+  percent: number;
   /** Tracé issu d'OpenStreetMap : sa licence impose d'en citer la source. */
   fromOpenStreetMap: boolean;
 }
@@ -54,6 +56,7 @@ export function useTechnicianRoute(
   return {
     path: progress.path,
     minutes: Math.max(1, Math.ceil((data.duration_seconds * progress.remaining) / 60)),
+    percent: Math.round((1 - progress.remaining) * 100),
     fromOpenStreetMap: data.provider === 'osrm',
     kilometres: (data.distance_meters * progress.remaining) / 1_000,
   };
