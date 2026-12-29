@@ -14,6 +14,7 @@ import {
   EmptyState,
   ErrorState,
   Icon,
+  Pill,
   Screen,
   Text,
 } from '@/shared/ui';
@@ -120,6 +121,15 @@ export function MatchingView(props: MatchingViewProps) {
                     <Text variant="caption" tone="muted" style={{ fontSize: 11, marginTop: 3 }}>
                       {techFacts(tech, format)}
                     </Text>
+                    {tech.agency ? (
+                      <View style={{ alignSelf: 'flex-start', maxWidth: '100%', marginTop: 6 }}>
+                        <Pill
+                          label={t('common:agencyMember', { name: tech.agency })}
+                          size="sm"
+                          icon="user"
+                        />
+                      </View>
+                    ) : null}
                   </View>
                   {tech.price != null ? (
                     <View style={{ alignItems: 'flex-end' }}>

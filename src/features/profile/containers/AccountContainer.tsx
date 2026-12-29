@@ -21,6 +21,7 @@ const ICONS: Record<ProfileDestination, IconName> = {
   requests: 'list',
   missions: 'list',
   kyc: 'file',
+  agency: 'user',
   upgrade: 'arrowUp',
   invoices: 'file',
   appointments: 'calendar',
@@ -52,6 +53,7 @@ export function accountGroupsFor(role: Role): Record<GroupKey, ProfileDestinatio
       ? [
           'setup',
           'professional',
+          'agency',
           'skills',
           'zone',
           'planning',

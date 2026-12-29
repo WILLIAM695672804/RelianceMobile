@@ -34,6 +34,7 @@ export function matchedToSummary(
     price: skill?.hourly_rate ?? null,
     travelFee: technician.travel_fee ?? null,
     verified: Boolean(technician.verified),
+    agency: technician.agency?.name ?? null,
   };
 }
 

@@ -7,6 +7,7 @@ export const fr = {
       topUp: 'Recharger',
     },
     appName: 'Reliance',
+    agencyMember: 'Membre de {{name}}',
     actions: {
       retry: 'Réessayer',
       cancel: 'Annuler',

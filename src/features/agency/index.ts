@@ -7,16 +7,17 @@
 
 export { agencyKeys } from './hooks/agencyKeys';
 export {
-  useAddAgencyMember,
   useAgency,
   useAgencyMembers,
   useCreateAgency,
+  useInviteTechnician,
   useMyAgency,
   useRemoveAgencyMember,
   useUpdateAgency,
 } from './hooks/useAgency';
 export { agencyTranslations } from './i18n';
 export { AgencyScreen, type AgencyScreenProps } from './screens/AgencyScreen';
+export { TechnicianAgencyScreen } from './screens/TechnicianAgencyScreen';
 export { AgencyTeamScreen, type AgencyTeamScreenProps } from './screens/AgencyTeamScreen';
 export type {
   Agency,

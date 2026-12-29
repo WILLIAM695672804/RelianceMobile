@@ -148,18 +148,18 @@ Voir la spécification, § 5.2. Ce tableau est tenu à jour à mesure de l'impl�
 
 ### Agence et fil social
 
-| Cas                     | Statut | Corps                                                 |
-| ----------------------- | ------ | ----------------------------------------------------- |
-| Aucune agence rattachée | 200    | `{ data: null, message }`                             |
-| Agence créée            | 201    | `{ message, data: agency }` (créateur `admin`)        |
-| Agence invalide         | 422    | `{ message, errors: { name } }`                       |
-| Fiche mise à jour       | 200    | `{ message, data: agency }` ; 403 hors administrateur |
-| Membre ajouté           | 201    | `{ message, data: membership }`                       |
-| Membre déjà rattaché    | 422    | `{ message }`                                         |
-| Publication créée       | 201    | `{ status, message, data: post }`                     |
-| Publication vide        | 422    | `{ message, errors: { content } }`                    |
-| Mention « j'aime »      | 200    | `{ status, liked, likes_count }`                      |
-| Commentaire ajouté      | 201    | `{ status, message, data: comment }`                  |
+| Cas                        | Statut | Corps                                                 |
+| -------------------------- | ------ | ----------------------------------------------------- |
+| Aucune agence rattachée    | 200    | `{ data: null, message }`                             |
+| Agence créée               | 201    | `{ message, data: agency }` (créateur `admin`)        |
+| Agence invalide            | 422    | `{ message, errors: { name } }`                       |
+| Fiche mise à jour          | 200    | `{ message, data: agency }` ; 403 hors administrateur |
+| Technicien invité          | 201    | `{ message, data: invitation }`                       |
+| Déjà membre ou déjà invité | 422    | `{ message }`                                         |
+| Publication créée          | 201    | `{ status, message, data: post }`                     |
+| Publication vide           | 422    | `{ message, errors: { content } }`                    |
+| Mention « j'aime »         | 200    | `{ status, liked, likes_count }`                      |
+| Commentaire ajouté         | 201    | `{ status, message, data: comment }`                  |
 
 ### Suivi de comptes
 
@@ -284,3 +284,6 @@ Aucun événement ne définit `broadcastAs` : le nom diffusé est `App\Events\<C
 - **Frais de recharge et de retrait** : figés à la demande et retenus sur le montant saisi (`metadata.fees`, `metadata.net_amount`). `GET /wallet` expose le barème `fee_rules: { recharge, withdrawal }`, chacun `{ rate, fixed }`.
 - **Supervision** (administrateur, site seulement) : `GET /admin/finance/{summary,accounts,movements,holds}` et `POST /admin/finance/accounts/{id}/credit { amount, reason, operation_id }`, idempotent par `operation_id`. Le titulaire reçoit une notification `wallet_credited` ; le mouvement porte `meta.source = 'admin_credit'`.
 - **Encaissement Fapshi** (`PAIEMENT_FOURNISSEUR=fapshi`) : `POST /wallet/recharge` envoie la demande sur le téléphone du client, sans redirection. `GET /payments/{id}` relit l'état chez Fapshi (toutes les onze secondes au plus) ; `POST /payments/{id}/confirm` répond **200** si réglé, **202** s'il attend, **422** s'il a échoué. `GET /wallet` expose `payment_methods`.
+- **Invitations d'agence** : `POST /agencies/{id}/invitations { user_id | contact, role? }` (trente par heure), `contact` étant un courriel ou un téléphone ; la réponse est la même que le compte existe ou non, et `technician` reste `null` pour une invitation par contact. L'adhésion n'est créée qu'à `POST /agency-invitations/{id}/accept` ; `/decline` la refuse. Une invitation expire après quatorze jours ; `GET /agencies/{id}/invitations` rend les états `pending`, `declined` et `expired`. **422** si le technicien appartient déjà à une agence (une seule à la fois) ou si l'invitation n'est plus en attente. `POST /agencies/{id}/members` crée désormais une invitation, lui aussi. `POST /my-agency/leave` : départ du technicien.
+- **Mention d'agence** : `agency: { id, name } | null` au rapprochement, dans l'annuaire et sur le profil public ; `null` tant que l'administrateur n'a pas validé l'agence (`PUT /admin/agencies/{id}/validation`, site seulement). Un changement de nom retire la validation.
+- Notifications `agency_invitation`, `agency_member_removed` (technicien) ; `agency_invitation_accepted`, `agency_invitation_declined`, `agency_member_left` (agence).

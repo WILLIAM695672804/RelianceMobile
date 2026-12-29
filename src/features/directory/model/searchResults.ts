@@ -12,11 +12,12 @@ export interface SearchResult {
   subtitle: string;
 }
 
-/** Projette un technicien de l'annuaire en résultat : « Plombier · Bastos · 4,9 ★ ». */
+/** Projette un technicien de l'annuaire en résultat : « Plombier · Bastos · Froid Services · 4,9 ★ ». */
 export function technicianResult(technician: TechnicianCard): SearchResult {
   const parts = [
     technician.skills[0]?.name,
     technician.location?.city,
+    technician.agency?.name,
     technician.rating != null ? `${formatRating(technician.rating)} ★` : undefined,
   ].filter((part): part is string => Boolean(part && part.trim()));
   return {

@@ -12,6 +12,7 @@ import {
   Card,
   ConfirmSheet,
   EmptyState,
+  Field,
   ListRow,
   Pill,
   QueryGate,
@@ -23,22 +24,31 @@ import {
 } from '@/shared/ui';
 import { formatDate } from '@/shared/format';
 
-import { useAddAgencyMember, useAgencyMembers, useRemoveAgencyMember } from '../hooks/useAgency';
-import type { AgencyMembership } from '../schemas/agencySchemas';
+import {
+  useAgencyMembers,
+  useCancelInvitation,
+  useInviteTechnician,
+  useRemoveAgencyMember,
+  useSentInvitations,
+} from '../hooks/useAgency';
+import type { AgencyMembership, InvitationTarget } from '../schemas/agencySchemas';
 
 export interface AgencyTeamScreenProps {
   agencyId: string;
   onBack?: () => void;
 }
 
-/** Équipe de l'agence : rôles, retrait d'un membre, rattachement depuis l'annuaire. */
+/** Équipe de l'agence : rôles, retrait d'un membre, invitations envoyées et à envoyer. */
 export function AgencyTeamScreen({ agencyId, onBack }: AgencyTeamScreenProps) {
   const { t } = useTranslation();
   const members = useAgencyMembers(agencyId);
-  const addMember = useAddAgencyMember(agencyId);
+  const invite = useInviteTechnician(agencyId);
+  const invitations = useSentInvitations(agencyId);
+  const cancelInvitation = useCancelInvitation(agencyId);
   const removeMember = useRemoveAgencyMember(agencyId);
   const [search, setSearch] = useState('');
   const [draft, setDraft] = useState('');
+  const [contact, setContact] = useState('');
   const directory = useTechnicianDirectory({ search });
   const [pending, setPending] = useState<AgencyMembership | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -49,28 +59,31 @@ export function AgencyTeamScreen({ agencyId, onBack }: AgencyTeamScreenProps) {
     setError(null);
   };
 
-  const attach = async (userId: string) => {
+  const run = async (action: () => Promise<unknown>, success: string): Promise<boolean> => {
     reset();
     try {
-      await addMember.mutateAsync({ userId, role: 'member' });
-      setNotice(t('agency:team.added'));
+      await action();
+      setNotice(success);
+      return true;
     } catch (cause) {
       const appError = normalizeError(cause);
       setError(appError.serverMessage ?? describeError(appError, t));
+      return false;
     }
+  };
+
+  const send = (target: InvitationTarget) =>
+    run(() => invite.mutateAsync(target), t('agency:team.invited'));
+
+  const sendToContact = async () => {
+    if (contact.trim() && (await send({ contact: contact.trim() }))) setContact('');
   };
 
   const detach = async () => {
     const target = pending;
     setPending(null);
-    if (!target) return;
-    reset();
-    try {
-      await removeMember.mutateAsync(target.user_id);
-      setNotice(t('agency:team.removed'));
-    } catch (cause) {
-      const appError = normalizeError(cause);
-      setError(appError.serverMessage ?? describeError(appError, t));
+    if (target) {
+      await run(() => removeMember.mutateAsync(target.user_id), t('agency:team.removed'));
     }
   };
 
@@ -80,7 +93,7 @@ export function AgencyTeamScreen({ agencyId, onBack }: AgencyTeamScreenProps) {
   return (
     <Screen
       testID="equipe-agence"
-      onRefresh={() => void members.refetch()}
+      onRefresh={() => void Promise.all([members.refetch(), invitations.refetch()])}
       refreshing={members.isRefetching}
     >
       <TopBar title={t('agency:team.title')} onBack={onBack} />
@@ -139,8 +152,51 @@ export function AgencyTeamScreen({ agencyId, onBack }: AgencyTeamScreenProps) {
           }
         </QueryGate>
       </View>
+      {invitations.data?.length ? (
+        <Section title={t('agency:team.invitations')}>
+          <View style={{ paddingHorizontal: 20 }}>
+            <Card padding={0}>
+              {invitations.data.map((invitation, index) => {
+                const name = invitation.technician?.name ?? invitation.contact ?? '';
+                return (
+                  <View key={invitation.id}>
+                    <ListRow
+                      divider={index > 0}
+                      title={name}
+                      detail={t(`agency:team.status.${invitation.status}`, {
+                        date: formatDate(invitation.expires_at),
+                      })}
+                    />
+                    {invitation.status === 'pending' ? (
+                      <View
+                        style={{ alignItems: 'flex-end', paddingHorizontal: 16, paddingBottom: 10 }}
+                      >
+                        <Button
+                          label={t('agency:team.cancel', { name })}
+                          variant="ghost"
+                          size="sm"
+                          disabled={cancelInvitation.isPending}
+                          onPress={() =>
+                            void run(
+                              () => cancelInvitation.mutateAsync(invitation.id),
+                              t('agency:team.cancelled'),
+                            )
+                          }
+                        />
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </Card>
+          </View>
+        </Section>
+      ) : null}
       <Section title={t('agency:team.add')}>
         <View style={{ paddingHorizontal: 20, gap: 10 }}>
+          <Text variant="caption" tone="muted">
+            {t('agency:team.consent')}
+          </Text>
           <SearchBar
             label={t('agency:team.search')}
             placeholder={t('agency:team.search')}
@@ -171,13 +227,32 @@ export function AgencyTeamScreen({ agencyId, onBack }: AgencyTeamScreenProps) {
                         <Avatar name={technician.name} uri={technician.avatar_url} size={28} />
                       }
                       accessibilityLabel={t('agency:team.choose', { name: technician.name })}
-                      onPress={addMember.isPending ? undefined : () => void attach(technician.id)}
+                      onPress={
+                        invite.isPending ? undefined : () => void send({ userId: technician.id })
+                      }
                     />
                   ))}
                 </Card>
               )
             }
           </QueryGate>
+        </View>
+      </Section>
+      <Section title={t('agency:team.contactTitle')}>
+        <View style={{ paddingHorizontal: 20, gap: 10 }}>
+          <Field
+            label={t('agency:team.contact')}
+            value={contact}
+            onChangeText={setContact}
+            autoCapitalize="none"
+          />
+          <Button
+            label={t('agency:team.contactSubmit')}
+            full
+            loading={invite.isPending}
+            disabled={!contact.trim()}
+            onPress={() => void sendToContact()}
+          />
         </View>
       </Section>
       <ConfirmSheet

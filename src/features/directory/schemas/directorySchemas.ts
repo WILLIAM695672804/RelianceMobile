@@ -14,6 +14,8 @@ export const technicianCardSchema = z.object({
   rating: decimalSchema.nullish(),
   num_reviews: z.number().nullish(),
   bio: z.string().nullish(),
+  /** Agence validée dont le technicien est membre ; absente pour un indépendant. */
+  agency: z.object({ id: z.string(), name: z.string() }).nullish(),
   kyc_approved: z.boolean().nullish(),
   skills: z
     .array(

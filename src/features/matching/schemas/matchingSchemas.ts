@@ -15,6 +15,8 @@ export const matchedTechnicianSchema = z.object({
   verified: z.boolean().nullish(),
   distance_km: decimalSchema.nullish(),
   match_score: z.number(),
+  /** Agence validée dont le technicien est membre ; absente pour un indépendant. */
+  agency: z.object({ id: z.string(), name: z.string() }).nullish(),
   /** Transport, bloqué dès que le technicien accepte. */
   travel_fee: decimalSchema.nullish(),
   skills: z
@@ -43,6 +45,8 @@ export const technicianProfileSchema = z.object({
   rating: decimalSchema.nullish(),
   num_reviews: z.number().nullish(),
   bio: z.string().nullish(),
+  /** Agence validée dont le technicien est membre ; absente pour un indépendant. */
+  agency: z.object({ id: z.string(), name: z.string() }).nullish(),
   skills: z
     .array(
       z.object({

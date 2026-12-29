@@ -21,6 +21,7 @@ export const PROFILE_HREF: Record<ProfileDestination, Href> = {
   skills: '/skills',
   zone: '/zone',
   kyc: '/kyc',
+  agency: '/my-agency',
   upgrade: '/upgrade',
   disputes: '/disputes',
   reputation: '/reputation',

@@ -33,6 +33,15 @@ export function TechnicianProfileSummary({ profile }: { profile: TechnicianProfi
               </Text>
             ) : null}
           </View>
+          {profile.agency?.name ? (
+            <View style={{ alignSelf: 'flex-start', maxWidth: '100%', marginTop: 6 }}>
+              <Pill
+                label={t('common:agencyMember', { name: profile.agency?.name })}
+                size="sm"
+                icon="user"
+              />
+            </View>
+          ) : null}
           {profile.service_perimeter?.city ? (
             <Text variant="caption" tone="muted">
               {t('matching:offer.perimeter', { city: profile.service_perimeter.city })}

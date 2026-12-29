@@ -5,6 +5,7 @@ export const en: typeof fr = {
   common: {
     paymentLock: { prompt: 'Confirm the payment', enableTwoFactor: 'Enable', topUp: 'Top up' },
     appName: 'Reliance',
+    agencyMember: 'Member of {{name}}',
     actions: {
       retry: 'Retry',
       cancel: 'Cancel',

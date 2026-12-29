@@ -7,11 +7,14 @@ import members from '@/test/fixtures/agency/members.json';
 import myAgency from '@/test/fixtures/agency/my-agency.json';
 
 import {
-  addAgencyMember,
+  answerInvitation,
+  cancelInvitation,
   createAgency,
   fetchAgency,
   fetchAgencyMembers,
   fetchMyAgency,
+  inviteTechnician,
+  leaveAgency,
   removeAgencyMember,
   updateAgency,
 } from './agencyApi';
@@ -71,18 +74,19 @@ describe('agencyApi', () => {
     });
   });
 
-  it('ajoute et retire un membre', async () => {
+  it('invite, annule, répond et quitte l’équipe', async () => {
     const { client, mock } = setup();
-    mock.onPost(`/agencies/${AGENCY_ID}/members`).reply(201, { message: 'Membre ajouté' });
+    mock.onPost(`/agencies/${AGENCY_ID}/invitations`).reply(201, { message: 'Invitée' });
+    mock.onDelete(`/agencies/${AGENCY_ID}/invitations/i1`).reply(200, { message: 'Annulée' });
+    mock.onPost('/agency-invitations/i1/decline').reply(200, { message: 'Refusée' });
+    mock.onPost('/my-agency/leave').reply(200, { message: 'Partie' });
     mock.onDelete(`/agencies/${AGENCY_ID}/members/u2`).reply(200, { message: 'Membre retiré' });
 
-    await expect(
-      addAgencyMember(client, AGENCY_ID, { userId: 'u2', role: 'member' }),
-    ).resolves.toBe('Membre ajouté');
-    expect(JSON.parse(mock.history.post[0]?.data as string)).toEqual({
-      user_id: 'u2',
-      role: 'member',
-    });
+    await expect(inviteTechnician(client, AGENCY_ID, { userId: 'u2' })).resolves.toBe('Invitée');
+    expect(JSON.parse(mock.history.post[0]?.data as string)).toEqual({ user_id: 'u2' });
+    await expect(cancelInvitation(client, AGENCY_ID, 'i1')).resolves.toBe('Annulée');
+    await expect(answerInvitation(client, 'i1', 'decline')).resolves.toBe('Refusée');
+    await expect(leaveAgency(client)).resolves.toBe('Partie');
     await expect(removeAgencyMember(client, AGENCY_ID, 'u2')).resolves.toBe('Membre retiré');
   });
 });

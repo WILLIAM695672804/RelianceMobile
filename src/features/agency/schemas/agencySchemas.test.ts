@@ -6,7 +6,6 @@ import myAgency from '@/test/fixtures/agency/my-agency.json';
 import {
   agencyFormSchema,
   agencyResponseSchema,
-  memberFormSchema,
   membersResponseSchema,
   myAgencyResponseSchema,
   toAgencyPayload,
@@ -71,12 +70,5 @@ describe('agencySchemas', () => {
     expect(
       toAgencyPayload({ name: 'Agence', description: '', address: '', phone: '', email: '' }),
     ).toEqual({ name: 'Agence', description: null, address: null, phone: null, email: null });
-  });
-
-  it('valide l’ajout d’un membre', () => {
-    expect(memberFormSchema.safeParse({ userId: 'u1', role: 'member' }).success).toBe(true);
-    expect(
-      memberFormSchema.safeParse({ userId: '', role: 'member' }).error?.issues[0]?.message,
-    ).toBe('agency:team.errors.technicianRequired');
   });
 });

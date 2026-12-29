@@ -223,6 +223,11 @@ export function TechProfileView(props: TechProfileViewProps) {
         <Text variant="body" tone="muted" style={{ marginTop: 4, fontSize: 14 }}>
           {[tech.skill, tech.city].filter(Boolean).join(' · ')}
         </Text>
+        {tech.agency ? (
+          <View style={{ alignSelf: 'flex-start', maxWidth: '100%', marginTop: 6 }}>
+            <Pill label={t('common:agencyMember', { name: tech.agency })} size="sm" icon="user" />
+          </View>
+        ) : null}
 
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
           {stats.map((stat) => (

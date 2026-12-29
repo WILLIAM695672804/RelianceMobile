@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { useSession } from '@/core/session';
 import { QueryGate } from '@/shared/ui';
 
 import { useAgencyMembers, useMyAgency } from '../hooks/useAgency';
@@ -122,13 +123,21 @@ export function TeamContainer(props: TeamContainerProps) {
 }
 
 /** Onglet « Équipe » : équipe de l'agence de l'utilisateur. */
-export function MyTeamContainer(props: Omit<TeamContainerProps, 'agencyId'>) {
+export function MyTeamContainer({
+  onInvite,
+  ...props
+}: Omit<TeamContainerProps, 'agencyId' | 'onAdd'> & { onInvite: (agencyId: string) => void }) {
+  const role = useSession((state) => state.user?.role ?? null);
   const agency = useMyAgency();
   return (
     <QueryGate queries={[agency]} withTabBar={props.withTabBar}>
       {() =>
         agency.data ? (
-          <TeamContainer {...props} agencyId={agency.data.id} />
+          <TeamContainer
+            {...props}
+            agencyId={agency.data.id}
+            onAdd={role === 'agence' ? () => onInvite(agency.data!.id) : undefined}
+          />
         ) : (
           <AgencyScreen onOpenTeam={() => undefined} />
         )

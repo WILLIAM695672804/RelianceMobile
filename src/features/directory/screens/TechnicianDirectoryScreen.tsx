@@ -184,6 +184,15 @@ function TechnicianDirectoryCard({
               {facts.join(' · ')}
             </Text>
           ) : null}
+          {technician.agency?.name ? (
+            <View style={{ alignSelf: 'flex-start', maxWidth: '100%', marginTop: 6 }}>
+              <Pill
+                label={t('common:agencyMember', { name: technician.agency?.name })}
+                size="sm"
+                icon="user"
+              />
+            </View>
+          ) : null}
         </View>
         <Icon name="chevronR" size={14} tone="muted" />
       </View>

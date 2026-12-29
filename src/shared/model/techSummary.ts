@@ -20,6 +20,8 @@ export interface TechSummary {
   /** Frais de transport, en FCFA. */
   travelFee?: number | null;
   verified: boolean;
+  /** Nom de l'agence dont le technicien est membre. */
+  agency?: string | null;
   /** Couleur de l'avatar ; à défaut, l'accent du thème. */
   color?: string;
   /** Position sur une carte illustrée, en pourcentage du cadre. */

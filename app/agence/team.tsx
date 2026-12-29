@@ -7,6 +7,7 @@ export default function AgencyTeamTab() {
     <MyTeamContainer
       withTabBar
       onBack={() => router.navigate('/agence')}
+      onInvite={(id) => router.push({ pathname: '/agency/team/[id]', params: { id } })}
       onMember={(id) => router.push({ pathname: '/technicians/[id]', params: { id } })}
     />
   );

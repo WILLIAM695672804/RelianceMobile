@@ -3,15 +3,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '@/core/api';
 
 import {
-  addAgencyMember,
+  answerInvitation,
+  cancelInvitation,
   createAgency,
   fetchAgency,
   fetchAgencyMembers,
   fetchMyAgency,
+  fetchReceivedInvitations,
+  fetchSentInvitations,
+  inviteTechnician,
+  leaveAgency,
   removeAgencyMember,
   updateAgency,
 } from '../api/agencyApi';
-import type { AgencyPayload, MemberPayload } from '../schemas/agencySchemas';
+import type { AgencyPayload, InvitationTarget } from '../schemas/agencySchemas';
 import { agencyKeys } from './agencyKeys';
 
 export function useMyAgency() {
@@ -59,13 +64,55 @@ export function useUpdateAgency(agencyId: string) {
   });
 }
 
-export function useAddAgencyMember(agencyId: string) {
+export function useSentInvitations(agencyId: string) {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: agencyKeys.sentInvitations(agencyId),
+    queryFn: () => fetchSentInvitations(api, agencyId),
+  });
+}
+
+export function useInviteTechnician(agencyId: string) {
   const api = useApiClient();
   const invalidate = useAgencyInvalidation();
   return useMutation({
-    mutationFn: (payload: MemberPayload) => addAgencyMember(api, agencyId, payload),
+    mutationFn: (target: InvitationTarget) => inviteTechnician(api, agencyId, target),
     onSuccess: invalidate,
   });
+}
+
+export function useCancelInvitation(agencyId: string) {
+  const api = useApiClient();
+  const invalidate = useAgencyInvalidation();
+  return useMutation({
+    mutationFn: (invitationId: string) => cancelInvitation(api, agencyId, invitationId),
+    onSettled: invalidate,
+  });
+}
+
+export function useReceivedInvitations() {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: agencyKeys.receivedInvitations(),
+    queryFn: () => fetchReceivedInvitations(api),
+  });
+}
+
+/** Un refus du serveur signale souvent une invitation déjà annulée : la liste est relue. */
+export function useAnswerInvitation() {
+  const api = useApiClient();
+  const invalidate = useAgencyInvalidation();
+  return useMutation({
+    mutationFn: ({ id, answer }: { id: string; answer: 'accept' | 'decline' }) =>
+      answerInvitation(api, id, answer),
+    onSettled: invalidate,
+  });
+}
+
+export function useLeaveAgency() {
+  const api = useApiClient();
+  const invalidate = useAgencyInvalidation();
+  return useMutation({ mutationFn: () => leaveAgency(api), onSettled: invalidate });
 }
 
 export function useRemoveAgencyMember(agencyId: string) {

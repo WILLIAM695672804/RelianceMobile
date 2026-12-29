@@ -22,6 +22,7 @@ export function toTechProfile(profile: TechnicianProfile): TechProfile {
     etaMin: null,
     price: skill?.hourly_rate ?? null,
     verified,
+    agency: profile.agency?.name ?? null,
     city: profile.service_perimeter?.city ?? null,
     bio: profile.bio ?? null,
     skills: profile.skills.map((item) => item.name),

@@ -9,7 +9,7 @@ import { createTestProviders } from '@/test/render';
 
 import { agencyKeys } from './agencyKeys';
 import {
-  useAddAgencyMember,
+  useInviteTechnician,
   useAgency,
   useAgencyMembers,
   useCreateAgency,
@@ -53,13 +53,13 @@ describe('hooks de l’agence', () => {
     const { mock, wrapper, queryClient } = setup();
     mock.onPost('/agencies').reply(201, agencyUpdated);
     mock.onPut(`/agencies/${AGENCY_ID}`).reply(200, agencyUpdated);
-    mock.onPost(`/agencies/${AGENCY_ID}/members`).reply(201, { message: 'Membre ajouté' });
+    mock.onPost(`/agencies/${AGENCY_ID}/invitations`).reply(201, { message: 'Invitation envoyée' });
     mock.onDelete(`/agencies/${AGENCY_ID}/members/u2`).reply(200, { message: 'Membre retiré' });
     const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
 
     const create = await renderHook(() => useCreateAgency(), { wrapper });
     const update = await renderHook(() => useUpdateAgency(AGENCY_ID), { wrapper });
-    const addMember = await renderHook(() => useAddAgencyMember(AGENCY_ID), { wrapper });
+    const invite = await renderHook(() => useInviteTechnician(AGENCY_ID), { wrapper });
     const removeMember = await renderHook(() => useRemoveAgencyMember(AGENCY_ID), { wrapper });
 
     const payload = {
@@ -72,7 +72,7 @@ describe('hooks de l’agence', () => {
     await act(async () => {
       await create.result.current.mutateAsync(payload);
       await update.result.current.mutateAsync(payload);
-      await addMember.result.current.mutateAsync({ userId: 'u2', role: 'member' });
+      await invite.result.current.mutateAsync({ userId: 'u2' });
       await removeMember.result.current.mutateAsync('u2');
     });
     await waitFor(() => expect(removeMember.result.current.isSuccess).toBe(true));

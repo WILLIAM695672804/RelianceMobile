@@ -9,6 +9,7 @@ export type NotificationTarget =
   | { kind: 'quotes'; id: string }
   | { kind: 'proposal'; id: string }
   | { kind: 'kyc' }
+  | { kind: 'agency' }
   | { kind: 'wallet' };
 
 /** Réponse attendue sur un devis : l'écran des devis s'ouvre directement. */
@@ -39,6 +40,7 @@ export function notificationTarget(
   const requestId = idOf(notification, 'request_id');
   const type = notification.payload?.type;
   if (role === 'technicien' && type === 'kyc_status') return { kind: 'kyc' };
+  if (typeof type === 'string' && type.startsWith('agency_')) return { kind: 'agency' };
   if (requestId && typeof type === 'string' && QUOTE_TYPES.has(type)) {
     return { kind: 'quotes', id: requestId };
   }

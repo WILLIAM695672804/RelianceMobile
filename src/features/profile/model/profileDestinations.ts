@@ -17,6 +17,7 @@ export type ProfileDestination =
   | 'skills'
   | 'zone'
   | 'kyc'
+  | 'agency'
   | 'upgrade'
   | 'disputes'
   | 'reputation'

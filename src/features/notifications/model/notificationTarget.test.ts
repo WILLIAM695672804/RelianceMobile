@@ -45,4 +45,9 @@ describe('notificationTarget', () => {
     });
     expect(notificationTarget(notification({ request_id: 'r1' }), 'agence')).toBeNull();
   });
+
+  it('ouvre l’agence pour une invitation', () => {
+    const payload = { type: 'agency_invitation', agency_id: 'a1', invitation_id: 'i1' };
+    expect(notificationTarget({ payload }, 'technicien')).toEqual({ kind: 'agency' });
+  });
 });

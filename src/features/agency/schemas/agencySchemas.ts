@@ -58,9 +58,6 @@ export const membersResponseSchema = z.object({ data: z.array(membershipSchema) 
 
 export const messageResponseSchema = z.object({ message: z.string() });
 
-export const MEMBER_ROLES = ['member', 'admin'] as const;
-export type MemberRole = (typeof MEMBER_ROLES)[number];
-
 /** Formulaire de la fiche d'agence, partagé par la création et la mise à jour. */
 export const agencyFormSchema = z.object({
   name: z
@@ -100,15 +97,33 @@ export function toAgencyPayload(values: AgencyFormValues): AgencyPayload {
   };
 }
 
-/** Formulaire d'ajout d'un membre. */
-export const memberFormSchema = z.object({
-  userId: z.string().min(1, 'agency:team.errors.technicianRequired'),
-  role: z.enum(MEMBER_ROLES),
+/** Invitation envoyée ; invité par son contact, le technicien n'est pas nommé avant d'avoir accepté. */
+export const sentInvitationSchema = z.object({
+  id: z.string(),
+  contact: z.string().nullish(),
+  technician: z.object({ id: z.string(), name: z.string() }).nullish(),
+  status: z.string(),
+  expires_at: z.string(),
 });
-export type MemberFormValues = z.infer<typeof memberFormSchema>;
+export type SentInvitation = z.infer<typeof sentInvitationSchema>;
+export const sentInvitationsResponseSchema = z.object({ data: z.array(sentInvitationSchema) });
 
-/** Corps de `POST /agencies/{id}/members`. */
-export interface MemberPayload {
-  userId: string;
-  role: MemberRole;
-}
+/** Invitation reçue par le technicien connecté (`GET /agency-invitations`). */
+export const receivedInvitationSchema = z.object({
+  id: z.string(),
+  role: z.string(),
+  expires_at: z.string(),
+  agency: z.object({
+    id: z.string(),
+    name: z.string(),
+    description: z.string().nullish(),
+    address: z.string().nullish(),
+  }),
+});
+export type ReceivedInvitation = z.infer<typeof receivedInvitationSchema>;
+export const receivedInvitationsResponseSchema = z.object({
+  data: z.array(receivedInvitationSchema),
+});
+
+/** Destinataire d'une invitation : technicien de l'annuaire, ou courriel ou téléphone. */
+export type InvitationTarget = { userId: string } | { contact: string };
