@@ -53,3 +53,6 @@ modules/*/ios/build/
 
 # Firebase : un fichier par poste, téléchargé depuis la console
 /google-services.json
+
+# Copies de travail Git
+/.claude/worktrees/
